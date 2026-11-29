@@ -180,11 +180,11 @@ public:
         // makes retries safe if the settings panel appears a few frames late.
         uiEngine().runScript(mainMenu, R"(
 (function () {
-  var mainMenuContent = $('#JsMainMenuContent');
-  var settingsPanel = $('#JsSettings');
-  var menuTab = settingsPanel ? settingsPanel.FindChildInLayoutFile('OsirisMenuTab') : null;
+  var mainMenuContent = $.GetContextPanel().FindChildTraverse('JsMainMenuContent');
+  var settingsPanel = $.GetContextPanel().FindChildTraverse('JsSettings');
+  var menuTab = settingsPanel ? settingsPanel.FindChildTraverse('OsirisMenuTab') : null;
   if (!menuTab && mainMenuContent)
-      menuTab = mainMenuContent.FindChildInLayoutFile('OsirisMenuTab');
+      menuTab = mainMenuContent.FindChildTraverse('OsirisMenuTab');
   var settingsNav = $.GetContextPanel().FindChildTraverse('MainMenuNavBarSettings');
   if (!menuTab || !mainMenuContent || !settingsNav)
       return;
