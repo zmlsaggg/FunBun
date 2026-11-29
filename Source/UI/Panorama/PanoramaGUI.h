@@ -127,21 +127,23 @@ public:
         // panel there until its native handles have been captured: after it is
         // reparented into JsMainMenuContent, findChildInLayoutFile() correctly
         // stops at that layout boundary and can no longer discover it.
-        auto guiPanel = settings.findChildInLayoutFile("OsirisMenuTab");
-        if (!guiPanel) {
+        cs2::CUIPanel* guiPanelPointer = settings.findChildInLayoutFile("OsirisMenuTab");
+        if (!guiPanelPointer) {
             const auto mainMenuContent = mainMenu.findChildInLayoutFile("JsMainMenuContent");
             if (mainMenuContent)
-                guiPanel = mainMenuContent.findChildInLayoutFile("OsirisMenuTab");
+                guiPanelPointer = mainMenuContent.findChildInLayoutFile("OsirisMenuTab");
         }
 
-        if (!guiPanel) {
+        if (!guiPanelPointer) {
             uiEngine().runScript(settings, reinterpret_cast<const char*>(
 #include "CreateGUI.js"
 ));
-            guiPanel = settings.findChildInLayoutFile("OsirisMenuTab");
+            guiPanelPointer = settings.findChildInLayoutFile("OsirisMenuTab");
         }
-        if (!guiPanel)
+        if (!guiPanelPointer)
             return false;
+
+        const auto guiPanel = hookContext.template make<PanoramaUiPanel>(guiPanelPointer);
 
         const auto ttLabel = guiPanel.findChildInLayoutFile("ModelGlowPreviewPlayerTTLabel");
         const auto ctLabel = guiPanel.findChildInLayoutFile("ModelGlowPreviewPlayerCTLabel");
