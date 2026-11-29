@@ -131,7 +131,7 @@ public:
             if (const auto panel = settings.findChildInLayoutFile("OsirisMenuTab"))
                 return panel;
             if (const auto mainMenuContent = mainMenu.findChildInLayoutFile("JsMainMenuContent"); mainMenuContent) {
-                if (const auto panel = mainMenuContent.findChildInLayoutFile("OsirisMenuTab"))
+                if (const auto panel = mainMenuContent.findChildTraverse("OsirisMenuTab"))
                     return panel;
             }
             return nullptr;
@@ -214,8 +214,8 @@ public:
         if (!mainMenuContent)
             return false;
 
-        const auto attachedGuiPanel = mainMenuContent.findChildInLayoutFile("OsirisMenuTab");
-        const auto guiButtonPanel = mainMenu.findChildInLayoutFile("OsirisOpenMenuButton");
+        const auto attachedGuiPanel = mainMenuContent.findChildTraverse("OsirisMenuTab");
+        const auto guiButtonPanel = mainMenu.findChildTraverse("OsirisOpenMenuButton");
         if (!attachedGuiPanel || !guiButtonPanel)
             return false;
 

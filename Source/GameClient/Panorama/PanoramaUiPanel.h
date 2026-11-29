@@ -103,6 +103,29 @@ public:
         return hookContext.template make<PanoramaUiPanel<HookContext>>(nullptr);
     }
 
+    // Unlike findChildInLayoutFile(), this walks every child subtree, including
+    // panels that own a separate layout file. Use it for dynamically-created
+    // Panorama controls such as the mod's navigation button.
+    [[nodiscard]] decltype(auto) findChildTraverse(const char* childId) const noexcept
+    {
+        if (!panel)
+            return hookContext.template make<PanoramaUiPanel<HookContext>>(nullptr);
+
+        auto&& childPanels = children();
+
+        for (auto&& childPanel : childPanels) {
+            if (std::strcmp(childPanel.getId(), childId) == 0)
+                return utils::lvalue<decltype(childPanel)>(childPanel);
+        }
+
+        for (auto&& childPanel : childPanels) {
+            if (auto&& foundPanel = childPanel.findChildTraverse(childId))
+                return utils::lvalue<decltype(foundPanel)>(foundPanel);
+        }
+
+        return hookContext.template make<PanoramaUiPanel<HookContext>>(nullptr);
+    }
+
     [[nodiscard]] const char* getAttributeString(cs2::CPanoramaSymbol attributeName, const char* defaultValue) const noexcept
     {
         if (auto&& getAttributeStringFn = getAttributeString())
