@@ -127,18 +127,36 @@ public:
         // panel there until its native handles have been captured: after it is
         // reparented into JsMainMenuContent, findChildInLayoutFile() correctly
         // stops at that layout boundary and can no longer discover it.
-        cs2::CUIPanel* guiPanelPointer = settings.findChildInLayoutFile("OsirisMenuTab");
-        if (!guiPanelPointer) {
-            const auto mainMenuContent = mainMenu.findChildInLayoutFile("JsMainMenuContent");
-            if (mainMenuContent)
-                guiPanelPointer = mainMenuContent.findChildInLayoutFile("OsirisMenuTab");
+        const auto findGuiPanel = [&]() noexcept -> cs2::CUIPanel* {
+            if (const auto panel = settings.findChildInLayoutFile("OsirisMenuTab"))
+                return panel;
+            if (const auto mainMenuContent = mainMenu.findChildInLayoutFile("JsMainMenuContent"); mainMenuContent) {
+                if (const auto panel = mainMenuContent.findChildInLayoutFile("OsirisMenuTab"))
+                    return panel;
+            }
+            return nullptr;
+        };
+
+        auto guiPanelPointer = findGuiPanel();
+        if (guiPanelPointer) {
+            const auto existingPanel = hookContext.template make<PanoramaUiPanel>(guiPanelPointer);
+            const auto hasRequiredChildren =
+                existingPanel.findChildInLayoutFile("ModelGlowPreviewPlayerTTLabel") &&
+                existingPanel.findChildInLayoutFile("ModelGlowPreviewPlayerCTLabel") &&
+                existingPanel.findChildInLayoutFile("ViewmodelPreview");
+            if (!hasRequiredChildren) {
+                // A failed Panorama script can leave the root panel behind.
+                // Remove that incomplete tree so the next attempt can rebuild it.
+                uiEngine().deletePanelByHandle(existingPanel.getHandle());
+                guiPanelPointer = nullptr;
+            }
         }
 
         if (!guiPanelPointer) {
             uiEngine().runScript(settings, reinterpret_cast<const char*>(
 #include "CreateGUI.js"
 ));
-            guiPanelPointer = settings.findChildInLayoutFile("OsirisMenuTab");
+            guiPanelPointer = findGuiPanel();
         }
         if (!guiPanelPointer)
             return false;
