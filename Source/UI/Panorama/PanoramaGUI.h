@@ -117,7 +117,7 @@ public:
         // TODO: replace use of settings CSS classes with raw style properties
         uiEngine().runScript(mainMenu, "if (!$('#JsSettings')) MainMenu.NavigateToTab('JsSettings', 'settings/settings');");
 
-        const auto settings = mainMenu.findChildInLayoutFile("JsSettings");
+        const auto settings = mainMenu.findChildTraverse("JsSettings");
         if (!settings)
             return false;
 
@@ -128,9 +128,9 @@ public:
         // reparented into JsMainMenuContent, findChildInLayoutFile() correctly
         // stops at that layout boundary and can no longer discover it.
         const auto findGuiPanel = [&]() noexcept -> cs2::CUIPanel* {
-            if (const auto panel = settings.findChildInLayoutFile("OsirisMenuTab"))
+            if (const auto panel = settings.findChildTraverse("OsirisMenuTab"))
                 return panel;
-            if (const auto mainMenuContent = mainMenu.findChildInLayoutFile("JsMainMenuContent"); mainMenuContent) {
+            if (const auto mainMenuContent = mainMenu.findChildTraverse("JsMainMenuContent"); mainMenuContent) {
                 if (const auto panel = mainMenuContent.findChildTraverse("OsirisMenuTab"))
                     return panel;
             }
@@ -210,7 +210,7 @@ public:
 })();
 )");
 
-        const auto mainMenuContent = mainMenu.findChildInLayoutFile("JsMainMenuContent");
+        const auto mainMenuContent = mainMenu.findChildTraverse("JsMainMenuContent");
         if (!mainMenuContent)
             return false;
 
