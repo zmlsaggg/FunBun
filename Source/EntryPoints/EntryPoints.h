@@ -1,24 +1,24 @@
 #pragma once
 
-#include <chrono>
-
 #include "GlobalContext/GlobalContext.h"
 #include "Hooks/PeepEventsHook.h"
 #include "Utils/ReturnAddress.h"
 #include "Features/Visuals/Wallhack/Wallhack.h"
 #include "Features/Combat/Fly/Fly.h"
 
+// SDL_PeepEvents is called from the game thread. Retry GUI initialization
+// every 64 calls instead of on every event. Keep this counter statically
+// initialized so the custom Release CRT does not need C++ TLS/chrono support.
+static unsigned int panoramaGuiRetryCounter = 63;
+
 // Panorama panels may be created after the global context is ready. Retrying
-// on every SDL_PeepEvents call can execute thousands of failed lookups/scripts
-// per second and stall the game while the menu is loading. Keep retries bounded.
+// on every SDL_PeepEvents call can execute repeated lookups/scripts and stall
+// menu startup, so retries are throttled by the event-pump count.
 [[NOINLINE]] void tryInitializePanoramaGUI(auto& hookContext) noexcept
 {
-    using Clock = std::chrono::steady_clock;
-    static auto lastAttempt = Clock::now() - std::chrono::seconds{1};
-    const auto now = Clock::now();
-    if (now - lastAttempt < std::chrono::milliseconds{750})
+    if (++panoramaGuiRetryCounter < 64)
         return;
-    lastAttempt = now;
+    panoramaGuiRetryCounter = 0;
 
     if (const auto mainMenu{hookContext.patternSearchResults().template get<MainMenuPanelPointer>()}; mainMenu && *mainMenu)
         hookContext.template make<PanoramaGUI>().init(hookContext.template make<PanoramaUiPanel>((*mainMenu)->uiPanel));
