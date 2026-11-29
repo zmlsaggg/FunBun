@@ -113,6 +113,36 @@ public:
         if (!mainMenu || state().guiPanelHandle.isValid())
             return state().guiPanelHandle.isValid();
 
+        // Create the navigation hit target independently of the settings GUI.
+        // A missing/incomplete OsirisMenuTab must never suppress the button itself.
+        uiEngine().runScript(mainMenu, R"(
+(function () {
+  var root = $.GetContextPanel();
+  var settingsButton = root.FindChildTraverse('MainMenuNavBarSettings');
+  var navBar = settingsButton ? settingsButton.GetParent() : root.FindChildTraverse('JsMainMenuTopNavBar');
+  if (!navBar)
+      return;
+
+  var openMenuButton = root.FindChildTraverse('OsirisOpenMenuButton');
+  if (!openMenuButton) {
+    openMenuButton = $.CreatePanel('RadioButton', navBar, 'OsirisOpenMenuButton', {
+      class: 'mainmenu-top-navbar__radio-iconbtn',
+      group: 'NavBar',
+      onactivate: "MainMenu.NavigateToTab('OsirisMenuTab', '');"
+    });
+  } else if (openMenuButton.GetParent() !== navBar) {
+    openMenuButton.SetParent(navBar);
+  }
+
+  if (!openMenuButton.FindChildTraverse('OsirisRabbitIcon')) {
+    $.CreatePanel('Image', openMenuButton, 'OsirisRabbitIcon', {
+      class: 'mainmenu-top-navbar__radio-btn__icon',
+      src: "data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Cpath fill=%27%23f5e9f2%27 d=%27M17 28C12 10 16 3 22 5c7 2 8 15 9 21h4c1-8 3-20 10-21 7-1 9 8 3 25 7 5 11 12 10 20-2 12-13 12-26 12S6 57 6 45c0-7 4-13 11-17z%27/%3E%3Cpath fill=%27%23f064b6%27 d=%27M20 24c-4-10-3-15 0-15 4 0 5 9 6 16zm22 0c3-10 5-15 8-14 3 1 1 9-2 17z%27/%3E%3Ccircle cx=%2724%27 cy=%2740%27 r=%272%27 fill=%27%2322112b%27/%3E%3Ccircle cx=%2742%27 cy=%2740%27 r=%272%27 fill=%27%2322112b%27/%3E%3Cpath fill=%27%23f064b6%27 d=%27M30 46h4l-2 3z%27/%3E%3C/svg%3E"
+    });
+  }
+})();
+)");
+
         // ensure settings tab is loaded because we use CSS classes from settings
         // TODO: replace use of settings CSS classes with raw style properties
         uiEngine().runScript(mainMenu, "if (!$('#JsSettings')) MainMenu.NavigateToTab('JsSettings', 'settings/settings');");
@@ -185,28 +215,10 @@ public:
   var menuTab = settingsPanel ? settingsPanel.FindChildTraverse('OsirisMenuTab') : null;
   if (!menuTab && mainMenuContent)
       menuTab = mainMenuContent.FindChildTraverse('OsirisMenuTab');
-  var settingsNav = $.GetContextPanel().FindChildTraverse('MainMenuNavBarSettings');
-  if (!menuTab || !mainMenuContent || !settingsNav)
+  if (!menuTab || !mainMenuContent)
       return;
 
   menuTab.SetParent(mainMenuContent);
-
-  var existingButton = $.GetContextPanel().FindChildTraverse('OsirisOpenMenuButton');
-  if (existingButton)
-      return;
-
-  var openMenuButton = $.CreatePanel('RadioButton', settingsNav.GetParent(), 'OsirisOpenMenuButton', {
-    class: "mainmenu-top-navbar__radio-iconbtn",
-    group: "NavBar",
-    onactivate: "MainMenu.NavigateToTab('OsirisMenuTab', '');"
-  });
-
-  $.CreatePanel('Image', openMenuButton, '', {
-    class: "mainmenu-top-navbar__radio-btn__icon",
-    src: "data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Cpath fill=%27%23f5e9f2%27 d=%27M17 28C12 10 16 3 22 5c7 2 8 15 9 21h4c1-8 3-20 10-21 7-1 9 8 3 25 7 5 11 12 10 20-2 12-13 12-26 12S6 57 6 45c0-7 4-13 11-17z%27/%3E%3Cpath fill=%27%23f064b6%27 d=%27M20 24c-4-10-3-15 0-15 4 0 5 9 6 16zm22 0c3-10 5-15 8-14 3 1 1 9-2 17z%27/%3E%3Ccircle cx=%2724%27 cy=%2740%27 r=%272%27 fill=%27%2322112b%27/%3E%3Ccircle cx=%2742%27 cy=%2740%27 r=%272%27 fill=%27%2322112b%27/%3E%3Cpath fill=%27%23f064b6%27 d=%27M30 46h4l-2 3z%27/%3E%3C/svg%3E"
-  });
-
-  $.DispatchEvent('Activated', $.GetContextPanel().FindChildTraverse("MainMenuNavBarHome"), 'mouse');
 })();
 )");
 
