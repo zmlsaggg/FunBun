@@ -137,7 +137,7 @@ public:
   if (!openMenuButton.FindChildTraverse('OsirisRabbitIcon')) {
     $.CreatePanel('Image', openMenuButton, 'OsirisRabbitIcon', {
       class: 'mainmenu-top-navbar__radio-btn__icon',
-      src: "data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Cpath fill=%27%23f5e9f2%27 d=%27M17 28C12 10 16 3 22 5c7 2 8 15 9 21h4c1-8 3-20 10-21 7-1 9 8 3 25 7 5 11 12 10 20-2 12-13 12-26 12S6 57 6 45c0-7 4-13 11-17z%27/%3E%3Cpath fill=%27%23f064b6%27 d=%27M20 24c-4-10-3-15 0-15 4 0 5 9 6 16zm22 0c3-10 5-15 8-14 3 1 1 9-2 17z%27/%3E%3Ccircle cx=%2724%27 cy=%2740%27 r=%272%27 fill=%27%2322112b%27/%3E%3Ccircle cx=%2742%27 cy=%2740%27 r=%272%27 fill=%27%2322112b%27/%3E%3Cpath fill=%27%23f064b6%27 d=%27M30 46h4l-2 3z%27/%3E%3C/svg%3E"
+      src: "file://{images}/funbun_rabbit.png"
     });
   }
 })();
