@@ -127,13 +127,19 @@ public:
         // panel there until its native handles have been captured: after it is
         // reparented into JsMainMenuContent, findChildInLayoutFile() correctly
         // stops at that layout boundary and can no longer discover it.
-        if (!settings.findChildInLayoutFile("OsirisMenuTab")) {
+        auto guiPanel = settings.findChildInLayoutFile("OsirisMenuTab");
+        if (!guiPanel) {
+            const auto mainMenuContent = mainMenu.findChildInLayoutFile("JsMainMenuContent");
+            if (mainMenuContent)
+                guiPanel = mainMenuContent.findChildInLayoutFile("OsirisMenuTab");
+        }
+
+        if (!guiPanel) {
             uiEngine().runScript(settings, reinterpret_cast<const char*>(
 #include "CreateGUI.js"
 ));
+            guiPanel = settings.findChildInLayoutFile("OsirisMenuTab");
         }
-
-        const auto guiPanel = settings.findChildInLayoutFile("OsirisMenuTab");
         if (!guiPanel)
             return false;
 
@@ -142,11 +148,6 @@ public:
         const auto viewmodelPreview = guiPanel.findChildInLayoutFile("ViewmodelPreview");
         if (!ttLabel || !ctLabel || !viewmodelPreview)
             return false;
-
-        state().guiPanelHandle = guiPanel.getHandle();
-        state().modelGlowPreviewPlayerLabelHandleTT = ttLabel.getHandle();
-        state().modelGlowPreviewPlayerLabelHandleCT = ctLabel.getHandle();
-        state().viewmodelPreviewPanelHandle = viewmodelPreview.getHandle();
 
         hookContext.template make<CombatTab>().init(guiPanel);
         hookContext.template make<HudTab>().init(guiPanel);
@@ -159,8 +160,11 @@ public:
         // makes retries safe if the settings panel appears a few frames late.
         uiEngine().runScript(mainMenu, R"(
 (function () {
-  var menuTab = $('#JsSettings').FindChildInLayoutFile('OsirisMenuTab');
   var mainMenuContent = $('#JsMainMenuContent');
+  var settingsPanel = $('#JsSettings');
+  var menuTab = settingsPanel ? settingsPanel.FindChildInLayoutFile('OsirisMenuTab') : null;
+  if (!menuTab && mainMenuContent)
+      menuTab = mainMenuContent.FindChildInLayoutFile('OsirisMenuTab');
   var settingsNav = $.GetContextPanel().FindChildTraverse('MainMenuNavBarSettings');
   if (!menuTab || !mainMenuContent || !settingsNav)
       return;
@@ -186,8 +190,23 @@ public:
 })();
 )");
 
-        if (const auto guiButtonPanel = mainMenu.findChildInLayoutFile("OsirisOpenMenuButton"))
-            state().guiButtonHandle = guiButtonPanel.getHandle();
+        const auto mainMenuContent = mainMenu.findChildInLayoutFile("JsMainMenuContent");
+        if (!mainMenuContent)
+            return false;
+
+        const auto attachedGuiPanel = mainMenuContent.findChildInLayoutFile("OsirisMenuTab");
+        const auto guiButtonPanel = mainMenu.findChildInLayoutFile("OsirisOpenMenuButton");
+        if (!attachedGuiPanel || !guiButtonPanel)
+            return false;
+
+        // Mark initialization complete only after Panorama confirms that the
+        // menu is attached to the visible main-menu container and its nav
+        // button exists. Otherwise PeepEvents keeps retrying the GUI step.
+        state().guiPanelHandle = attachedGuiPanel.getHandle();
+        state().modelGlowPreviewPlayerLabelHandleTT = ttLabel.getHandle();
+        state().modelGlowPreviewPlayerLabelHandleCT = ctLabel.getHandle();
+        state().viewmodelPreviewPanelHandle = viewmodelPreview.getHandle();
+        state().guiButtonHandle = guiButtonPanel.getHandle();
 
         return true;
     }
