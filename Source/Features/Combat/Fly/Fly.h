@@ -50,7 +50,7 @@ public:
         const auto frameTime = std::clamp(rawFrameTime, 0.001f, 0.05f);
         const auto smoothing = 1.0f - std::exp(-kAccelerationResponse * frameTime);
 
-        const auto currentVelocity = playerPawn.velocity().valueOr(cs2::Vector{});
+        const auto currentVelocity = playerPawn.velocity().value_or(cs2::Vector{});
         const auto targetVelocity = calculateTargetVelocity(playerPawn);
         flyState.velocity = lerpVelocity(currentVelocity, targetVelocity, smoothing);
         flyState.active = true;
