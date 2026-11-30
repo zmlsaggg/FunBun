@@ -181,8 +181,6 @@ public:
             return false;
 
         const auto findGuiPanel = [&]() noexcept -> cs2::CUIPanel* {
-            if (const auto panel = settings.findChildTraverse("OsirisMenuTab"))
-                return panel;
             if (const auto panel = mainMenuContent.findChildTraverse("OsirisMenuTab"))
                 return panel;
             return nullptr;
@@ -204,7 +202,7 @@ public:
         }
 
         if (!guiPanelPointer) {
-            uiEngine().runScript(settings, reinterpret_cast<const char*>(
+            uiEngine().runScript(mainMenuContent, reinterpret_cast<const char*>(
 #include "CreateGUI.js"
 ));
             guiPanelPointer = findGuiPanel();
@@ -224,19 +222,6 @@ public:
         hookContext.template make<HudTab>().init(guiPanel);
         hookContext.template make<VisualsTab>().init(guiPanel);
         hookContext.template make<SoundTab>().init(guiPanel);
-
-        // Capture the preview handles while the tab is still in JsSettings,
-        // then restore the original move into the actual main-menu tab area.
-        uiEngine().runScript(mainMenu, R"(
-(function () {
-  var root = $.GetContextPanel();
-  var content = root.FindChildTraverse('JsMainMenuContent');
-  var settingsPanel = root.FindChildTraverse('JsSettings');
-  var menuTab = settingsPanel ? settingsPanel.FindChildTraverse('OsirisMenuTab') : null;
-  if (menuTab && content && menuTab.GetParent() !== content)
-      menuTab.SetParent(content);
-})();
-)");
 
         updateFromConfig();
 
