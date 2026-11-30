@@ -105,13 +105,25 @@ public:
 
     [[nodiscard]] bool isInitialized() const noexcept
     {
-        return state().guiPanelHandle.isValid();
+        if (!state().guiPanelHandle.isValid())
+            return false;
+        return static_cast<bool>(uiEngine().getPanelFromHandle(state().guiPanelHandle));
     }
 
     bool init(auto&& mainMenu) noexcept
     {
-        if (!mainMenu || state().guiPanelHandle.isValid())
-            return state().guiPanelHandle.isValid();
+        if (!mainMenu)
+            return false;
+        if (isInitialized())
+            return true;
+
+        // A handle can remain numerically valid after Panorama destroys its panel.
+        // Never treat that stale handle as a successfully initialized GUI.
+        state().guiPanelHandle = {};
+        state().guiButtonHandle = {};
+        state().modelGlowPreviewPlayerLabelHandleTT = {};
+        state().modelGlowPreviewPlayerLabelHandleCT = {};
+        state().viewmodelPreviewPanelHandle = {};
 
         // Create the navigation hit target independently of the settings GUI.
         // A missing/incomplete OsirisMenuTab must never suppress the button itself.
@@ -188,16 +200,22 @@ public:
             return nullptr;
         };
 
+        const auto initCompleteSymbol = uiEngine().makeSymbol(0, "funbun_init_complete");
+        const auto isCompleteGuiTree = [&](auto&& panel) noexcept {
+            const auto complete = panel.getAttributeString(initCompleteSymbol, "");
+            return complete && complete[0] == '1'
+                && panel.findChildInLayoutFile("ModelGlowPreviewPlayerTTLabel")
+                && panel.findChildInLayoutFile("ModelGlowPreviewPlayerCTLabel")
+                && panel.findChildInLayoutFile("ViewmodelPreview");
+        };
+
         auto guiPanelPointer = findGuiPanel();
         if (guiPanelPointer) {
             const auto existingPanel = hookContext.template make<PanoramaUiPanel>(guiPanelPointer);
-            const auto hasRequiredChildren =
-                existingPanel.findChildInLayoutFile("ModelGlowPreviewPlayerTTLabel") &&
-                existingPanel.findChildInLayoutFile("ModelGlowPreviewPlayerCTLabel") &&
-                existingPanel.findChildInLayoutFile("ViewmodelPreview");
-            if (!hasRequiredChildren) {
-                // A failed Panorama script can leave the root panel behind.
-                // Remove that incomplete tree so the next attempt can rebuild it.
+            if (!isCompleteGuiTree(existingPanel)) {
+                // A JS exception can happen after the root and preview panels
+                // have been created. The completion marker is written only
+                // after the entire CreateGUI.js script finishes successfully.
                 uiEngine().deletePanelByHandle(existingPanel.getHandle());
                 guiPanelPointer = nullptr;
             }
@@ -213,6 +231,10 @@ public:
             return false;
 
         const auto guiPanel = hookContext.template make<PanoramaUiPanel>(guiPanelPointer);
+        if (!isCompleteGuiTree(guiPanel)) {
+            uiEngine().deletePanelByHandle(guiPanel.getHandle());
+            return false;
+        }
 
         const auto ttLabel = guiPanel.findChildInLayoutFile("ModelGlowPreviewPlayerTTLabel");
         const auto ctLabel = guiPanel.findChildInLayoutFile("ModelGlowPreviewPlayerCTLabel");
@@ -328,6 +350,15 @@ public:
 
         if (auto&& settingsPanel = uiEngine().getPanelFromHandle(state().settingsPanelHandle))
             uiEngine().runScript(settingsPanel, "delete $.Osiris");
+
+        // Clear every cached handle so a later load cannot mistake deleted
+        // Panorama panels for a live GUI.
+        state().guiPanelHandle = {};
+        state().guiButtonHandle = {};
+        state().settingsPanelHandle = {};
+        state().modelGlowPreviewPlayerLabelHandleTT = {};
+        state().modelGlowPreviewPlayerLabelHandleCT = {};
+        state().viewmodelPreviewPanelHandle = {};
     }
 
 private:
