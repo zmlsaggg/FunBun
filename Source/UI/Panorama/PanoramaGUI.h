@@ -135,9 +135,30 @@ public:
   }
 
   if (!openMenuButton.FindChildTraverse('OsirisRabbitIcon')) {
-    $.CreatePanel('Image', openMenuButton, 'OsirisRabbitIcon', {
+    var rabbit = $.CreatePanel('Panel', openMenuButton, 'OsirisRabbitIcon', {
       class: 'mainmenu-top-navbar__radio-btn__icon',
-            src: "data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Cpath fill=%27%23f5e9f2%27 d=%27M17 28C12 10 16 3 22 5c7 2 8 15 9 21h4c1-8 3-20 10-21 7-1 9 8 3 25 7 5 11 12 10 20-2 12-13 12-26 12S6 57 6 45c0-7 4-13 11-17z%27/%3E%3Cpath fill=%27%23f064b6%27 d=%27M20 24c-4-10-3-15 0-15 4 0 5 9 6 16zm22 0c3-10 5-15 8-14 3 1 1 9-2 17z%27/%3E%3Ccircle cx=%2724%27 cy=%2740%27 r=%272%27 fill=%27%2322112b%27/%3E%3Ccircle cx=%2742%27 cy=%2740%27 r=%272%27 fill=%27%2322112b%27/%3E%3Cpath fill=%27%23f064b6%27 d=%2730 46h4l-2 3z%27/%3E%3C/svg%3E"
+      style: 'width: 24px; height: 24px; flow-children: none;'
+    });
+    $.CreatePanel('Panel', rabbit, 'RabbitEarLeft', {
+      style: 'position: 0px 0px 0px; x: 5px; y: 1px; width: 6px; height: 14px; border-radius: 5px; background-color: #f5e9f2;'
+    });
+    $.CreatePanel('Panel', rabbit, 'RabbitEarRight', {
+      style: 'position: 0px 0px 0px; x: 14px; y: 1px; width: 6px; height: 14px; border-radius: 5px; background-color: #f5e9f2;'
+    });
+    $.CreatePanel('Panel', rabbit, 'RabbitInnerEarLeft', {
+      style: 'position: 0px 0px 0px; x: 7px; y: 3px; width: 2px; height: 9px; border-radius: 3px; background-color: #f064b6;'
+    });
+    $.CreatePanel('Panel', rabbit, 'RabbitInnerEarRight', {
+      style: 'position: 0px 0px 0px; x: 16px; y: 3px; width: 2px; height: 9px; border-radius: 3px; background-color: #f064b6;'
+    });
+    $.CreatePanel('Panel', rabbit, 'RabbitFace', {
+      style: 'position: 0px 0px 0px; x: 4px; y: 10px; width: 16px; height: 13px; border-radius: 8px; background-color: #f5e9f2;'
+    });
+    $.CreatePanel('Panel', rabbit, 'RabbitEyeLeft', {
+      style: 'position: 0px 0px 0px; x: 9px; y: 15px; width: 2px; height: 2px; border-radius: 50%; background-color: #22112b;'
+    });
+    $.CreatePanel('Panel', rabbit, 'RabbitEyeRight', {
+      style: 'position: 0px 0px 0px; x: 15px; y: 15px; width: 2px; height: 2px; border-radius: 50%; background-color: #22112b;'
     });
   }
 })();
@@ -153,15 +174,16 @@ public:
 
         state().settingsPanelHandle = settings.getHandle();
 
-        // The custom tab belongs directly to the main-menu content container.
-        // Creating it under JsSettings and moving it afterwards leaves it in a
-        // different Panorama layout tree while MainMenu navigates to it; this
-        // can produce the dimmed/blurred tab with no visible contents.
+        // Preserve the original Osiris/FunBun lifecycle: build the tab in
+        // JsSettings (where its layout context and settings styles are valid),
+        // then move the completed root into JsMainMenuContent.
         const auto mainMenuContent = mainMenu.findChildTraverse("JsMainMenuContent");
         if (!mainMenuContent)
             return false;
 
         const auto findGuiPanel = [&]() noexcept -> cs2::CUIPanel* {
+            if (const auto panel = settings.findChildTraverse("OsirisMenuTab"))
+                return panel;
             if (const auto panel = mainMenuContent.findChildTraverse("OsirisMenuTab"))
                 return panel;
             return nullptr;
@@ -183,7 +205,7 @@ public:
         }
 
         if (!guiPanelPointer) {
-            uiEngine().runScript(mainMenuContent, reinterpret_cast<const char*>(
+            uiEngine().runScript(settings, reinterpret_cast<const char*>(
 #include "CreateGUI.js"
 ));
             guiPanelPointer = findGuiPanel();
@@ -205,6 +227,20 @@ public:
         hookContext.template make<SoundTab>().init(guiPanel);
 
         updateFromConfig();
+
+        // Reparent only after the script has completed and native preview
+        // handles have been captured from the original settings layout tree.
+        uiEngine().runScript(mainMenu, R"(
+(function () {
+  var root = $.GetContextPanel();
+  var content = root.FindChildTraverse('JsMainMenuContent');
+  var settingsPanel = root.FindChildTraverse('JsSettings');
+  var menuTab = settingsPanel ? settingsPanel.FindChildTraverse('OsirisMenuTab') : null;
+  if (menuTab && content && menuTab.GetParent() !== content)
+      menuTab.SetParent(content);
+})();
+)
+");
 
         const auto attachedGuiPanel = mainMenuContent.findChildTraverse("OsirisMenuTab");
         const auto guiButtonPanel = mainMenu.findChildTraverse("OsirisOpenMenuButton");
