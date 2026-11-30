@@ -259,7 +259,7 @@ $.Osiris = (function () {
   // Small animated firefly overlays restore the old animated ambience
   // without inserting a full-screen panel into Panorama's layout flow.
   var createSunsetBackdrop = function () {
-    var scene = $.CreatePanel('Panel', $.FunBun.rootPanel, 'SunsetBackdrop', {
+    var scene = $.CreatePanel('Panel', $.Osiris.rootPanel, 'SunsetBackdrop', {
       hittest: 'false',
       style: "z-index: 0; position: 0px 0px 0px; width: 100%; height: 100%; background-color: gradient(linear, 0% 0%, 0% 100%, from(#21142f), color-stop(0.48, #8e3f78), color-stop(0.76, #d66b75), to(#281b36));"
     });
