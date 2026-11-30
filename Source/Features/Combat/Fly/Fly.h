@@ -1,7 +1,6 @@
 #pragma once
 
 #include <algorithm>
-#include <cmath>
 #include <cstdint>
 
 #include <SDL/SdlFunctions.h>
@@ -48,7 +47,10 @@ public:
         // hitches so a long frame cannot produce an abrupt velocity jump.
         const auto rawFrameTime = hookContext.globalVars().frametime().valueOr(1.0f / 60.0f);
         const auto frameTime = std::clamp(rawFrameTime, 0.001f, 0.05f);
-        const auto smoothing = 1.0f - std::exp(-kAccelerationResponse * frameTime);
+        // Rational approximation of exponential smoothing; avoids a runtime
+        // expf dependency that breaks Release linking on Linux and Windows.
+        const auto response = kAccelerationResponse * frameTime;
+        const auto smoothing = response / (1.0f + response);
 
         const auto currentVelocity = playerPawn.velocity().value_or(cs2::Vector{});
         const auto targetVelocity = calculateTargetVelocity(playerPawn);
@@ -142,15 +144,16 @@ private:
             + right * (sideAxis * speed())
             + cs2::Vector{0.0f, 0.0f, verticalAxis * verticalSpeed()};
 
-        // Normalize the combined wish direction so W+D is not faster than W.
-        // Preserve the lower configured vertical-only speed when moving only
-        // up/down, while limiting combined 3D movement to the normal fly speed.
-        const auto lengthSquared = target.squareLength();
-        const auto maxSpeed = speed();
-        if (lengthSquared > maxSpeed * maxSpeed) {
-            const auto inverseLength = 1.0f / std::sqrt(lengthSquared);
-            target = target * (maxSpeed * inverseLength);
-        }
+        // Normalize active movement axes without sqrtf: two simultaneous
+        // axes use 1/sqrt(2), three use 1/sqrt(3). This keeps diagonal and
+        // combined vertical movement within the configured maximum speed.
+        const auto activeAxes = static_cast<unsigned>(forwardAxis != 0.0f)
+            + static_cast<unsigned>(sideAxis != 0.0f)
+            + static_cast<unsigned>(verticalAxis != 0.0f);
+        if (activeAxes == 2)
+            target = target * 0.70710678f;
+        else if (activeAxes == 3)
+            target = target * 0.57735027f;
 
         return target;
     }
