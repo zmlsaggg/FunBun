@@ -4,4 +4,5 @@
 
 struct FlyState {
     cs2::Vector velocity{};
+    bool active{false};
 };
