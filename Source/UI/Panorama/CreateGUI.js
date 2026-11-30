@@ -328,7 +328,8 @@ u8R"(
     createCombatNavbar();
 
     var content = $.CreatePanel('Panel', tab, '', {
-      class: "full-width full-height"
+      class: "full-width full-height",
+    style: "width: 100%; height: 100%;"
     });
   
     return content;
@@ -337,11 +338,13 @@ u8R"(
   var createSubTab = function(tab, subTabName) {
     var subTab = $.CreatePanel('Panel', tab, subTabName, {
       useglobalcontext: "true",
-      class: "SettingsMenuTab"
+      class: "SettingsMenuTab",
+    style: "width: 100%; height: 100%;"
     });
 
     var content = $.CreatePanel('Panel', subTab, '', {
-      class: "SettingsMenuTabContent vscroll"
+      class: "SettingsMenuTabContent vscroll",
+    style: "width: 100%; height: 100%;"
     });
     return content;
   };
