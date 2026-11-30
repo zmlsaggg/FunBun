@@ -225,8 +225,6 @@ public:
         hookContext.template make<VisualsTab>().init(guiPanel);
         hookContext.template make<SoundTab>().init(guiPanel);
 
-        updateFromConfig();
-
         // Capture the preview handles while the tab is still in JsSettings,
         // then restore the original move into the actual main-menu tab area.
         uiEngine().runScript(mainMenu, R"(
@@ -240,6 +238,8 @@ public:
 })();
 )
 ");
+
+        updateFromConfig();
 
         const auto attachedGuiPanel = mainMenuContent.findChildTraverse("OsirisMenuTab");
         const auto guiButtonPanel = mainMenu.findChildTraverse("OsirisOpenMenuButton");
