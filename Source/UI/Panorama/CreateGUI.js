@@ -1225,5 +1225,8 @@ u8R"(
   separator(weaponSoundVisualization);
   createYesNoDropDown(weaponSoundVisualization, "Visualize Weapon Reload Sound", 'sound', 'visualize_reload_sound');
 
+  // Written only after every tab and control has been created. C++ uses this
+  // marker to reject and rebuild partially-created Panorama trees after JS errors.
+  $.Osiris.rootPanel.SetAttributeString('funbun_init_complete', '1');
 })();
 )"
