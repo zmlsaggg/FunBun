@@ -236,8 +236,7 @@ public:
   if (menuTab && content && menuTab.GetParent() !== content)
       menuTab.SetParent(content);
 })();
-)
-");
+)");
 
         updateFromConfig();
 
