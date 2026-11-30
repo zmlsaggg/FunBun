@@ -1,11 +1,12 @@
 #pragma once
 
+#include <algorithm>
+#include <cmath>
 #include <cstdint>
 
 #include <SDL/SdlFunctions.h>
 
 #include <CS2/Classes/Vector.h>
-#include <Features/Common/InWorldPanels.h>
 #include <GameClient/Entities/PlayerPawn.h>
 #include <Config/ConfigVariable.h>
 
@@ -22,35 +23,54 @@ public:
 
     void run() const noexcept
     {
-        if (!enabled())
+        auto& flyState = state();
+        if (!enabled()) {
+            flyState.active = false;
+            flyState.velocity = {};
             return;
+        }
 
         auto&& playerPawn = hookContext.activeLocalPlayerPawn();
-        if (!playerPawn || !playerPawn.isAlive().value_or(false))
+        if (!playerPawn || !playerPawn.isAlive().value_or(false)) {
+            flyState.active = false;
+            flyState.velocity = {};
             return;
+        }
 
-        const auto absOrigin = playerPawn.absOrigin();
-        if (!absOrigin.hasValue())
+        if (!playerPawn.absOrigin().hasValue()) {
+            flyState.active = false;
+            flyState.velocity = {};
             return;
+        }
 
-        const auto currentVelocity = playerPawn.velocity().value_or(cs2::Vector{});
+        // Use engine frame time rather than a fixed per-render-frame lerp.
+        // This keeps acceleration consistent at 60/120/240 FPS and clamps
+        // hitches so a long frame cannot produce an abrupt velocity jump.
+        const auto rawFrameTime = hookContext.globalVars().frametime().valueOr(1.0f / 60.0f);
+        const auto frameTime = std::clamp(rawFrameTime, 0.001f, 0.05f);
+        const auto smoothing = 1.0f - std::exp(-kAccelerationResponse * frameTime);
+
+        const auto currentVelocity = playerPawn.velocity().valueOr(cs2::Vector{});
         const auto targetVelocity = calculateTargetVelocity(playerPawn);
-
-        auto& stored = state().velocity;
-        stored = lerpVelocity(currentVelocity, targetVelocity, accelerationFactor());
-        playerPawn.setVelocity(stored);
+        flyState.velocity = lerpVelocity(currentVelocity, targetVelocity, smoothing);
+        flyState.active = true;
+        playerPawn.setVelocity(flyState.velocity);
     }
 
 private:
+    static constexpr float kPi = 3.14159265358979f;
+    static constexpr float kTwoPi = 6.28318530717959f;
+    // Produces roughly the old 0.1 interpolation at 60 FPS, but is now
+    // time-based instead of depending on how often the render hook runs.
+    static constexpr float kAccelerationResponse = 6.3216f;
+
     [[nodiscard]] static constexpr float degToRad(float deg) noexcept
     {
-        return deg * 3.14159265358979f / 180.0f;
+        return deg * kPi / 180.0f;
     }
 
     [[nodiscard]] static float fastSin(float angle) noexcept
     {
-        constexpr float kPi = 3.14159265358979f;
-        constexpr float kTwoPi = 6.28318530717959f;
         while (angle > kPi)
             angle -= kTwoPi;
         while (angle < -kPi)
@@ -64,7 +84,7 @@ private:
 
     [[nodiscard]] static float fastCos(float angle) noexcept
     {
-        return fastSin(angle + 1.5707963267949f);
+        return fastSin(angle + kPi * 0.5f);
     }
 
     [[nodiscard]] bool enabled() const noexcept
@@ -97,15 +117,8 @@ private:
         }
     }
 
-    [[nodiscard]] static constexpr float accelerationFactor() noexcept
-    {
-        return 0.1f;
-    }
-
     [[nodiscard]] cs2::Vector calculateTargetVelocity(auto&& playerPawn) const noexcept
     {
-        cs2::Vector target{};
-
         const auto angles = playerPawn.eyeAngles().valueOr(cs2::Vector{});
         const auto pitch = degToRad(angles.x);
         const auto yaw = degToRad(angles.y);
@@ -118,12 +131,26 @@ private:
         const cs2::Vector right{sinYaw, -cosYaw, 0.0f};
 
         const auto& input = hookContext.inputState();
-        if (input.keyDown(sdl3::SDL_SCANCODE_W)) target = target + forward * speed();
-        if (input.keyDown(sdl3::SDL_SCANCODE_S)) target = target + forward * (-speed());
-        if (input.keyDown(sdl3::SDL_SCANCODE_D)) target = target + right * speed();
-        if (input.keyDown(sdl3::SDL_SCANCODE_A)) target = target + right * (-speed());
-        if (input.keyDown(sdl3::SDL_SCANCODE_SPACE)) target.z += verticalSpeed();
-        if (input.keyDown(descendKey())) target.z -= verticalSpeed();
+        const auto forwardAxis = static_cast<float>(input.keyDown(sdl3::SDL_SCANCODE_W))
+            - static_cast<float>(input.keyDown(sdl3::SDL_SCANCODE_S));
+        const auto sideAxis = static_cast<float>(input.keyDown(sdl3::SDL_SCANCODE_D))
+            - static_cast<float>(input.keyDown(sdl3::SDL_SCANCODE_A));
+        const auto verticalAxis = static_cast<float>(input.keyDown(sdl3::SDL_SCANCODE_SPACE))
+            - static_cast<float>(input.keyDown(descendKey()));
+
+        auto target = forward * (forwardAxis * speed())
+            + right * (sideAxis * speed())
+            + cs2::Vector{0.0f, 0.0f, verticalAxis * verticalSpeed()};
+
+        // Normalize the combined wish direction so W+D is not faster than W.
+        // Preserve the lower configured vertical-only speed when moving only
+        // up/down, while limiting combined 3D movement to the normal fly speed.
+        const auto lengthSquared = target.squareLength();
+        const auto maxSpeed = speed();
+        if (lengthSquared > maxSpeed * maxSpeed) {
+            const auto inverseLength = 1.0f / std::sqrt(lengthSquared);
+            target = target * (maxSpeed * inverseLength);
+        }
 
         return target;
     }
