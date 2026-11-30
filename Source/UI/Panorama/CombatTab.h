@@ -1,6 +1,8 @@
 #pragma once
 
 #include <GameClient/Panorama/PanoramaDropDown.h>
+#include <Features/Combat/Fly/FlyConfigVariables.h>
+#include "FlyDropdownSelectionChangeHandler.h"
 #include <EntryPoints/GuiEntryPoints.h>
 #include <Platform/Macros/FunctionAttributes.h>
 #include "OnOffDropdownSelectionChangeHandler.h"
@@ -16,14 +18,30 @@ public:
     void init(auto&& guiPanel) const
     {
         initDropDown<OnOffDropdownSelectionChangeHandler<HookContext, no_scope_inaccuracy_vis_vars::Enabled>>(guiPanel, "no_scope_inacc_vis");
+        initDropDown<OnOffDropdownSelectionChangeHandler<HookContext, fly_vars::Enabled>>(guiPanel, "fly_enabled");
+        initDropDown<FlyDropdownSelectionChangeHandler<HookContext, fly_vars::SpeedMultiplier, false>>(guiPanel, "fly_speed_multiplier");
+        initDropDown<FlyDropdownSelectionChangeHandler<HookContext, fly_vars::FlyKey, true>>(guiPanel, "fly_key");
     }
 
     void updateFromConfig(auto&& mainMenu) const noexcept
     {
         setDropDownSelectedIndex(mainMenu, "no_scope_inacc_vis", !GET_CONFIG_VAR(no_scope_inaccuracy_vis_vars::Enabled));
+        setDropDownSelectedIndex(mainMenu, "fly_enabled", !GET_CONFIG_VAR(fly_vars::Enabled));
+        setDropDownSelectedIndex(mainMenu, "fly_speed_multiplier", flySpeedMultiplierIndex(GET_CONFIG_VAR(fly_vars::SpeedMultiplier)));
+        setDropDownSelectedIndex(mainMenu, "fly_key", GET_CONFIG_VAR(fly_vars::FlyKey));
     }
 
 private:
+    [[nodiscard]] static int flySpeedMultiplierIndex(float value) noexcept
+    {
+        if (value <= 0.5f) return 0;
+        if (value <= 1.0f) return 1;
+        if (value <= 1.5f) return 2;
+        if (value <= 2.0f) return 3;
+        if (value <= 3.0f) return 4;
+        return 5;
+    }
+
     template <typename Handler>
     void initDropDown(auto&& guiPanel, const char* panelId) const
     {
