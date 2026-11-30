@@ -247,23 +247,74 @@ $.Osiris = (function () {
     });
 
     $.CreatePanel('Label', sniperRiflesTabButton, '', { text: "Sniper rifles", style: "color: #f4d7ed;" });
+
+    var flyTabButton = $.CreatePanel('RadioButton', centerContainer, 'fly_button', {
+      group: "CombatNavBar",
+      class: "content-navbar__tabs__btn",
+      onactivate: "$.Osiris.navigateToSubTab('combat', 'fly');"
+    });
+    $.CreatePanel('Label', flyTabButton, '', { text: "Fly", style: "color: #f4d7ed;" });
   };
 
   // Small animated firefly overlays restore the old animated ambience
   // without inserting a full-screen panel into Panorama's layout flow.
   var createSunsetBackdrop = function () {
-    var fireflies = [];
-    for (var j = 0; j < 7; ++j) {
-      fireflies.push($.CreatePanel('Panel', $.Osiris.rootPanel, 'SunsetFirefly' + j, {
+    var scene = $.CreatePanel('Panel', $.FunBun.rootPanel, 'SunsetBackdrop', {
+      hittest: 'false',
+      style: "z-index: 0; position: 0px 0px 0px; width: 100%; height: 100%; background-color: gradient(linear, 0% 0%, 0% 100%, from(#21142f), color-stop(0.48, #8e3f78), color-stop(0.76, #d66b75), to(#281b36));"
+    });
+
+    var sun = $.CreatePanel('Panel', scene, 'SunsetDisc', {
+      hittest: 'false',
+      style: "position: 0px 0px 0px; horizontal-align: center; vertical-align: center; margin-top: -150px; width: 190px; height: 190px; border-radius: 50%; background-color: #ffb078; box-shadow: 0px 0px 42px #ff8a9b88;"
+    });
+
+    var distantHills = $.CreatePanel('Panel', scene, 'SunsetDistantHills', {
+      hittest: 'false',
+      style: "position: 0px 0px 0px; width: 100%; height: 34%; vertical-align: bottom; background-color: #542b58dd;"
+    });
+
+    var village = $.CreatePanel('Panel', scene, 'SunsetVillageSilhouette', {
+      hittest: 'false',
+      style: "position: 0px 0px 0px; width: 100%; height: 22%; vertical-align: bottom; background-color: #171526f2;"
+    });
+
+    var buildings = [
+      { x: "4%", w: "7%", h: "48%" }, { x: "13%", w: "5%", h: "72%" },
+      { x: "21%", w: "9%", h: "56%" }, { x: "33%", w: "6%", h: "84%" },
+      { x: "42%", w: "8%", h: "60%" }, { x: "54%", w: "6%", h: "76%" },
+      { x: "64%", w: "9%", h: "52%" }, { x: "77%", w: "6%", h: "70%" },
+      { x: "87%", w: "9%", h: "58%" }
+    ];
+    for (var i = 0; i < buildings.length; ++i) {
+      var building = $.CreatePanel('Panel', village, 'SunsetBuilding' + i, {
         hittest: 'false',
-        style: "position: 0px 0px 0px; x: " + (9 + j * 13) + "%; y: " + (28 + (j % 4) * 11) + "%; width: 4px; height: 4px; border-radius: 50%; background-color: #ffd8a8; opacity: 0.2; z-index: 1;"
+        style: "position: 0px 0px 0px; x: " + buildings[i].x + "; width: " + buildings[i].w + "; height: " + buildings[i].h + "; vertical-align: bottom; background-color: #100f20;"
+      });
+      $.CreatePanel('Panel', building, '', {
+        hittest: 'false',
+        style: "width: 100%; height: 5px; vertical-align: top; background-color: #f08a9b66;"
+      });
+    }
+
+    var foreground = $.CreatePanel('Panel', scene, 'SunsetForeground', {
+      hittest: 'false',
+      style: "position: 0px 0px 0px; width: 100%; height: 5%; vertical-align: bottom; background-color: #0c0d19;"
+    });
+
+    var fireflies = [];
+    for (var j = 0; j < 5; ++j) {
+      fireflies.push($.CreatePanel('Panel', scene, 'SunsetFirefly' + j, {
+        hittest: 'false',
+        style: "position: 0px 0px 0px; x: " + (12 + j * 17) + "%; y: " + (48 + (j % 3) * 7) + "%; width: 4px; height: 4px; border-radius: 50%; background-color: #ffd8a8; opacity: 0.25;"
       }));
     }
+
     var bright = false;
     var animateFireflies = function () {
       bright = !bright;
       for (var k = 0; k < fireflies.length; ++k)
-        fireflies[k].style.opacity = ((k % 2 === 0) === bright) ? 0.9 : 0.18;
+        fireflies[k].style.opacity = ((k % 2 === 0) === bright) ? 0.9 : 0.2;
       $.Schedule(1.1, animateFireflies);
     };
     $.Schedule(1.1, animateFireflies);
@@ -543,9 +594,13 @@ u8R"(
   var flySection = createSection(flyTab, 'Fly');
   createOnOffDropDown(flySection, "Enable Fly", 'combat', 'fly_enabled');
   separator(flySection);
-  createHueSlider(flySection, "Fly Speed Multiplier", 'fly_speed_multiplier', 0.5, 5.0);
+  createDropDown(flySection, "Speed multiplier", 'combat', 'fly_speed_multiplier', ['0.5x', '1x', '1.5x', '2x', '3x', '5x']);
   separator(flySection);
-  createDropDown(flySection, "Fly Key", 'combat', 'fly_key', ['Left Shift', 'Right Shift', 'Left Ctrl', 'Right Ctrl', 'Left Alt', 'Right Alt']);
+  createDropDown(flySection, "Descend key", 'combat', 'fly_key', ['Left Shift', 'Left Ctrl', 'Left Alt']);
+  $.CreatePanel('Label', flySection, 'FlyControlsHint', {
+    text: "Movement: WASD · Up: Space · Down: selected key",
+    style: "color: #f4d7ed; margin: 8px 0px;"
+  });
 
   $.Osiris.navigateToSubTab('combat', 'sniper_rifles');
 
@@ -792,6 +847,20 @@ u8R"(
   var wallhackTab = createSubTab(visuals, 'wallhack');
   var wallhackSection = createSection(wallhackTab, 'Wallhack');
   createOnOffDropDown(wallhackSection, "Enable Wallhack", 'visuals', 'wallhack_enabled');
+  separator(wallhackSection);
+  createYesNoDropDown(wallhackSection, "Show Enemies", 'visuals', 'wallhack_enemies');
+  separator(wallhackSection);
+  createYesNoDropDown(wallhackSection, "Show Teammates", 'visuals', 'wallhack_teammates');
+  separator(wallhackSection);
+  createYesNoDropDown(wallhackSection, "Show Skeleton", 'visuals', 'wallhack_skeleton');
+  separator(wallhackSection);
+  createYesNoDropDown(wallhackSection, "Show Player Info", 'visuals', 'wallhack_info');
+  separator(wallhackSection);
+  createYesNoDropDown(wallhackSection, "Show Boxes", 'visuals', 'wallhack_boxes');
+  separator(wallhackSection);
+  createYesNoDropDown(wallhackSection, "Show Distance", 'visuals', 'wallhack_distance');
+  separator(wallhackSection);
+  createYesNoDropDown(wallhackSection, "Show Health", 'visuals', 'wallhack_health');
 
   var outlineGlowTab = createSubTab(visuals, 'outline_glow');
 
