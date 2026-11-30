@@ -8,7 +8,7 @@ $.Osiris = (function () {
       const rootPanel = $.CreatePanel('Panel', $.GetContextPanel(), 'OsirisMenuTab', {
         class: "mainmenu-content__container",
         useglobalcontext: "true",
-        style: "background-color: gradient(linear, 0% 0%, 0% 100%, from(#21142f), color-stop(0.48, #8e3f78), color-stop(0.76, #d66b75), to(#281b36)); border: 1px solid #f064b6; box-shadow: 0px 0px 18px #000000cc;"
+        style: "width: 100%; height: 100%; flow-children: down; background-color: gradient(linear, 0% 0%, 0% 100%, from(#21142f), color-stop(0.48, #8e3f78), color-stop(0.76, #d66b75), to(#281b36)); border: 1px solid #f064b6; box-shadow: 0px 0px 18px #000000cc;"
       });
 
       rootPanel.visible = false;
@@ -274,17 +274,20 @@ $.Osiris = (function () {
   createNavbar();
 
   var settingContent = $.CreatePanel('Panel', $.Osiris.rootPanel, 'SettingsMenuContent', {
-    class: "full-width full-height"
+    class: "full-width full-height",
+    style: "width: 100%; height: 100%; flow-children: none;"
   });
 
   var createTab = function(tabName) {
     var tab = $.CreatePanel('Panel', settingContent, tabName, {
       useglobalcontext: "true",
-      class: "SettingsMenuTab"
+      class: "SettingsMenuTab",
+      style: "width: 100%; height: 100%;"
     });
 
     var content = $.CreatePanel('Panel', tab, '', {
-      class: "SettingsMenuTabContent vscroll"
+      class: "SettingsMenuTabContent vscroll",
+      style: "width: 100%; height: 100%;"
     });
   
     return content;
@@ -293,13 +296,15 @@ $.Osiris = (function () {
   var createVisualsTab = function() {
     var tab = $.CreatePanel('Panel', settingContent, 'visuals', {
       useglobalcontext: "true",
-      class: "SettingsMenuTab"
+      class: "SettingsMenuTab",
+      style: "width: 100%; height: 100%;"
     });
 
     createVisualsNavbar();
 
     var content = $.CreatePanel('Panel', tab, '', {
-      class: "full-width full-height"
+      class: "full-width full-height",
+      style: "width: 100%; height: 100%;"
     });
   
     return content;
@@ -316,13 +321,15 @@ u8R"(
   var createCombatTab = function() {
     var tab = $.CreatePanel('Panel', settingContent, 'combat', {
       useglobalcontext: "true",
-      class: "SettingsMenuTab"
+      class: "SettingsMenuTab",
+      style: "width: 100%; height: 100%;"
     });
 
     createCombatNavbar();
 
     var content = $.CreatePanel('Panel', tab, '', {
-      class: "full-width full-height"
+      class: "full-width full-height",
+    style: "width: 100%; height: 100%;"
     });
   
     return content;
@@ -331,11 +338,13 @@ u8R"(
   var createSubTab = function(tab, subTabName) {
     var subTab = $.CreatePanel('Panel', tab, subTabName, {
       useglobalcontext: "true",
-      class: "SettingsMenuTab"
+      class: "SettingsMenuTab",
+    style: "width: 100%; height: 100%;"
     });
 
     var content = $.CreatePanel('Panel', subTab, '', {
-      class: "SettingsMenuTabContent vscroll"
+      class: "SettingsMenuTabContent vscroll",
+    style: "width: 100%; height: 100%;"
     });
     return content;
   };

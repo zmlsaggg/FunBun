@@ -181,6 +181,8 @@ public:
             return false;
 
         const auto findGuiPanel = [&]() noexcept -> cs2::CUIPanel* {
+            if (const auto panel = settings.findChildTraverse("OsirisMenuTab"))
+                return panel;
             if (const auto panel = mainMenuContent.findChildTraverse("OsirisMenuTab"))
                 return panel;
             return nullptr;
@@ -202,10 +204,10 @@ public:
         }
 
         if (!guiPanelPointer) {
-            uiEngine().runScript(mainMenuContent, reinterpret_cast<const char*>(
+            uiEngine().runScript(settings, reinterpret_cast<const char*>(
 #include "CreateGUI.js"
 ));
-            guiPanelPointer = findGuiPanel();
+            guiPanelPointer = settings.findChildTraverse("OsirisMenuTab");
         }
         if (!guiPanelPointer)
             return false;
@@ -222,6 +224,20 @@ public:
         hookContext.template make<HudTab>().init(guiPanel);
         hookContext.template make<VisualsTab>().init(guiPanel);
         hookContext.template make<SoundTab>().init(guiPanel);
+
+        // Move the completed tab into CS2's native main-menu content slot.
+        // Keep creation in JsSettings so its Panorama settings styles are loaded,
+        // but explicitly size the moved content tree (see CreateGUI.js).
+        uiEngine().runScript(mainMenu, R"(
+(function () {
+  var root = $.GetContextPanel();
+  var settingsPanel = root.FindChildTraverse('JsSettings');
+  var content = root.FindChildTraverse('JsMainMenuContent');
+  var menuTab = settingsPanel ? settingsPanel.FindChildTraverse('OsirisMenuTab') : null;
+  if (menuTab && content && menuTab.GetParent() !== content)
+      menuTab.SetParent(content);
+})();
+)");
 
         updateFromConfig();
 
