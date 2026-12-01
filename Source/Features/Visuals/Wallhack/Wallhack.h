@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <array>
-#include <cmath>
 #include <cstddef>
 
 #include <CS2/Classes/Vector.h>
@@ -151,7 +150,7 @@ private:
             const auto ndc = clip.toNormalizedDeviceCoordinates();
             const auto x = ndc.getX().m_flValue;
             const auto y = ndc.getY().m_flValue;
-            if (!std::isfinite(x) || !std::isfinite(y)) {
+            if (!(x >= 0.0f && x <= 100.0f && y >= 0.0f && y <= 100.0f)) {
                 hideBox(player);
                 return;
             }

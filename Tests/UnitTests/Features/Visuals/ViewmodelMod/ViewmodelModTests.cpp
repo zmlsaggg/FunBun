@@ -90,13 +90,14 @@ TEST_P(ViewmodelModFovTest, CorrectViewmodelFovIsReturned) {
 }
 
 static_assert(viewmodel_mod_vars::Fov::ValueType::kMin == 40, "Update the test below");
-static_assert(viewmodel_mod_vars::Fov::ValueType::kMax == 90, "Update the test below");
+static_assert(viewmodel_mod_vars::Fov::ValueType::kMax == 200, "Update the test below");
 static_assert(viewmodel_mod_vars::Fov::kDefaultValue == 80, "Update the test below");
 
 INSTANTIATE_TEST_SUITE_P(, ViewmodelModFovTest, testing::ValuesIn(
     std::to_array<ViewmodelModFovTestParam>({
         {.configuredFov = 40, .expectedFov = 40.0f}, 
-        {.configuredFov = 90, .expectedFov = 90.0f}, 
+        {.configuredFov = 90, .expectedFov = 90.0f},
+        {.configuredFov = 200, .expectedFov = 200.0f},
         {.configuredFov = 80, .expectedFov = 80.0f}
     })
 ));
