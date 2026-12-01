@@ -63,17 +63,11 @@ public:
         if (fieldCount != 0 && !isPlausibleObject(fields))
             return std::nullopt;
 
-        struct SchemaFieldData {
-            const char* name;
-            void* type;
-            std::int32_t offset;
-        };
-
         for (std::int16_t i = 0; i < fieldCount; ++i) {
             const auto* field = reinterpret_cast<const std::byte*>(fields) + static_cast<std::size_t>(i) * 0x20;
             const char* name{};
             std::memcpy(&name, field, sizeof(name));
-            if (!isPlausibleObject(const_cast<char*>(name)))
+            if (!isPlausibleAddress(name)
                 continue;
 
             // Compare bounded names; never trust schema strings to be terminated indefinitely.
@@ -92,10 +86,15 @@ public:
     }
 
 private:
+    [[nodiscard]] static bool isPlausibleAddress(const void* pointer) noexcept
+    {
+        return reinterpret_cast<std::uintptr_t>(pointer) >= 0x10000;
+    }
+
     [[nodiscard]] static bool isPlausibleObject(const void* pointer) noexcept
     {
         const auto address = reinterpret_cast<std::uintptr_t>(pointer);
-        return address >= 0x10000 && (address % alignof(void*)) == 0;
+        return isPlausibleAddress(pointer) && (address % alignof(void*)) == 0;
     }
 
     DynamicLibrary schemaSystemDll;
