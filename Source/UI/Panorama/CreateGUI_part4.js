@@ -7,6 +7,14 @@ u8R"(
   separator(noScope);
   createYesNoDropDown(noScope, "Visualize Inaccuracy When Not Using a Scope", 'combat', 'no_scope_inacc_vis');
 
+  var spinbotTab = createSubTab(combat, 'spinbot');
+  var spinbotSection = createSection(spinbotTab, 'Spinbot / Anti-Aim');
+  createOnOffDropDown(spinbotSection, 'Enable Spinbot', 'combat', 'spinbot_enabled');
+  separator(spinbotSection);
+  createDropDown(spinbotSection, 'Mode', 'combat', 'spinbot_mode', ['Spin', 'Jitter', 'Static']);
+  separator(spinbotSection);
+  createDropDown(spinbotSection, 'Speed', 'combat', 'spinbot_speed', ['Slow', 'Medium', 'Fast', 'Very fast', 'Maximum']);
+
   var flyTab = createSubTab(combat, 'fly');
   var flySection = createSection(flyTab, 'Fly');
   createOnOffDropDown(flySection, "Enable Fly", 'combat', 'fly_enabled');
