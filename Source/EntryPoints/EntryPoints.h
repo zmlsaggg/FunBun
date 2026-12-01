@@ -38,7 +38,7 @@ static unsigned int panoramaGuiRetryCounter = 63;
     hookContext.hooks().viewRenderHook.install();
     // Installs only when the current build signatures and live vtable agree.
     // The callback forwards CreateMove unchanged; Fly stays detached.
-    hookContext.hooks().csgoInputHook.install();
+    (void)hookContext.hooks().csgoInputHook.install();
     tryInitializePanoramaGUI(hookContext);
 }
 
