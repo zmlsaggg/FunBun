@@ -52,9 +52,19 @@ public:
         const auto response = kAccelerationResponse * frameTime;
         const auto smoothing = response / (1.0f + response);
 
-        const auto currentVelocity = playerPawn.velocity().value_or(cs2::Vector{});
-        const auto targetVelocity = calculateTargetVelocity(playerPawn);
-        flyState.velocity = lerpVelocity(currentVelocity, targetVelocity, smoothing);
+        // Do not write movement when the required runtime accessors are
+        // unavailable. Falling back to a zero vector would make Fly steer
+        // from an invented origin/direction and could overwrite valid motion.
+        const auto currentVelocity = playerPawn.velocity();
+        const auto eyeAngles = playerPawn.eyeAngles();
+        if (!currentVelocity || !eyeAngles.hasValue()) {
+            flyState.active = false;
+            flyState.velocity = {};
+            return;
+        }
+
+        const auto targetVelocity = calculateTargetVelocity(eyeAngles.value());
+        flyState.velocity = lerpVelocity(*currentVelocity, targetVelocity, smoothing);
         flyState.active = true;
         playerPawn.setVelocity(flyState.velocity);
     }
@@ -119,9 +129,8 @@ private:
         }
     }
 
-    [[nodiscard]] cs2::Vector calculateTargetVelocity(auto&& playerPawn) const noexcept
+    [[nodiscard]] cs2::Vector calculateTargetVelocity(const cs2::Vector& angles) const noexcept
     {
-        const auto angles = playerPawn.eyeAngles().valueOr(cs2::Vector{});
         const auto pitch = degToRad(angles.x);
         const auto yaw = degToRad(angles.y);
 
