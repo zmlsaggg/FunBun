@@ -47,7 +47,9 @@
 #include <SDL/SdlFunctions.h>
 
 struct FullGlobalContext {
-    FullGlobalContext(PeepEventsHook peepEventsHook, sdl3::SDL_GetKeyboardState* getKeyboardState, DynamicLibrary clientDLL, DynamicLibrary panoramaDLL, const MemoryPatterns& memoryPatterns, Tier0Dll tier0Dll) noexcept
+    FullGlobalContext(PeepEventsHook peepEventsHook, sdl3::SDL_GetKeyboardState* getKeyboardState,
+        DynamicLibrary clientDLL, DynamicLibrary panoramaDLL, const MemoryPatterns& memoryPatterns,
+        Tier0Dll tier0Dll, CSGOInputCreateMoveCallback createMoveCallback) noexcept
          : worldRendererDLL{WorldRendererDll{}}, schemaSystem{DynamicLibrary{cs2::SCHEMASYSTEM_DLL}}, patternSearchResults{memoryPatterns}
         , fileNameSymbolTableState{tier0Dll}
         , memAllocState{tier0Dll}
@@ -61,12 +63,14 @@ struct FullGlobalContext {
             patternSearchResults.get<CSGOInputSetViewAnglesFunction>(),
             patternSearchResults.get<CSGOInputGetViewAnglesFunction>(),
             &configState.configVariables,
+            createMoveCallback,
 #else
             nullptr,
             nullptr,
             nullptr,
             nullptr,
             &configState.configVariables,
+            createMoveCallback,
 #endif
             VmtLengthCalculator{clientDLL.getCodeSection(), clientDLL.getVmtSection()}}
         , sdlGetKeyboardState{getKeyboardState}
