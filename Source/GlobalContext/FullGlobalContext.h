@@ -38,6 +38,7 @@
 #include <Platform/DynamicLibrary.h>
 #include <Platform/VmtFinder.h>
 #include <Vmt/VmtLengthCalculator.h>
+#include <Platform/Macros/IsPlatform.h>
 
 #include "OsirisDirectoryPath.h"
 
@@ -53,6 +54,13 @@ struct FullGlobalContext {
         , hooks{
             peepEventsHook,
             patternSearchResults.get<ViewRenderPointer>(),
+#if IS_WIN64()
+            patternSearchResults.get<CSGOInputPointer>(),
+            patternSearchResults.get<CSGOInputCreateMoveFunction>(),
+#else
+            nullptr,
+            nullptr,
+#endif
             VmtLengthCalculator{clientDLL.getCodeSection(), clientDLL.getVmtSection()}}
         , sdlGetKeyboardState{getKeyboardState}
     {

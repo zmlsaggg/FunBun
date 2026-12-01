@@ -18,6 +18,9 @@ struct ClientPatterns {
             .template addPattern<LocalPlayerControllerPointer, CodePattern{"48 83 3D ? ? ? ? 00 0F 95"}.add(3).abs(5)>()
             .template addPattern<ManageGlowSceneObjectPointer, CodePattern{"E8 ? ? ? ? 48 8B 4F ? 0F 28 7C"}.add(1).abs()>()
             .template addPattern<SetSceneObjectAttributeFloat4, CodePattern{"0F ? 74 24 ? E8 ? ? ? ? FF C6 48 ? C3"}.add(6).abs()>()
-            .template addPattern<PointerToClientMode, CodePattern{"57 48 83 EC ? 33 DB 48 8D 3D ? ? ? ? 48 8D"}.add(10).abs()>();
+            .template addPattern<PointerToClientMode, CodePattern{"57 48 83 EC ? 33 DB 48 8D 3D ? ? ? ? 48 8D"}.add(10).abs()>()
+            // Current pCSGOInputInstance global pointer and CreateMove signatures.
+            .template addPattern<CSGOInputPointer, CodePattern{"48 89 05 ? ? ? ? 0F 57 C0 0F 11 05"}.add(3).abs()>()
+            .template addPattern<CSGOInputCreateMoveFunction, CodePattern{"85 D2 0F 85 ? ? ? ? 48 8B C4 44 88 40 18 89"}>();
     }
 };

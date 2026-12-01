@@ -1,16 +1,19 @@
 #pragma once
 
+#include "CSGOInputHook.h"
 #include "PeepEventsHook.h"
 #include "ViewRenderHook.h"
 
 #include <CS2/Classes/CViewRender.h>
+#include <CS2/Classes/CCSGOInput.h>
 #include <Vmt/VmtLengthCalculator.h>
 
 struct Hooks {
-    Hooks(PeepEventsHook peepEventsHook, cs2::CViewRender** viewRender, const VmtLengthCalculator& clientVmtLengthCalculator) noexcept
+    Hooks(PeepEventsHook peepEventsHook, cs2::CViewRender** viewRender, cs2::CCSGOInput** csgoInput, cs2::CCSGOInput::CreateMove* expectedCreateMove, const VmtLengthCalculator& clientVmtLengthCalculator) noexcept
         : clientVmtLengthCalculator{clientVmtLengthCalculator}
         , peepEventsHook{peepEventsHook}
         , viewRenderHook{viewRender, clientVmtLengthCalculator}
+        , csgoInputHook{csgoInput, expectedCreateMove, clientVmtLengthCalculator}
     {
     }
 
@@ -19,4 +22,5 @@ struct Hooks {
     cs2::ClientModeCSNormal::GetViewmodelFov* originalGetViewmodelFov{nullptr};
     PeepEventsHook peepEventsHook;
     ViewRenderHook viewRenderHook;
+    CSGOInputHook csgoInputHook;
 };
