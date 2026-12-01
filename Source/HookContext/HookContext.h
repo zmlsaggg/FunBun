@@ -228,6 +228,11 @@ struct HookContext {
         return fullGlobalContext.stylePropertySymbolsAndVMTs;
     }
 
+    [[nodiscard]] SchemaSystem& schemaSystem() noexcept
+    {
+        return fullGlobalContext.schemaSystem;
+    }
+
     [[nodiscard]] auto config() noexcept
     {
         return Config{*this};
