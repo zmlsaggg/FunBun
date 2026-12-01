@@ -57,9 +57,15 @@ struct FullGlobalContext {
 #if IS_WIN64()
             patternSearchResults.get<CSGOInputPointer>(),
             patternSearchResults.get<CSGOInputCreateMoveFunction>(),
+            patternSearchResults.get<CSGOInputSetViewAnglesFunction>(),
+            patternSearchResults.get<CSGOInputGetViewAnglesFunction>(),
+            &configState.configVariables,
 #else
             nullptr,
             nullptr,
+            nullptr,
+            nullptr,
+            &configState.configVariables,
 #endif
             VmtLengthCalculator{clientDLL.getCodeSection(), clientDLL.getVmtSection()}}
         , sdlGetKeyboardState{getKeyboardState}
