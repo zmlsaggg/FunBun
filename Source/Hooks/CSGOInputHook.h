@@ -75,13 +75,15 @@ public:
 
     void uninstall() noexcept
     {
-        if (activeInstance == this)
-            activeInstance = nullptr;
-
+        // Restore the engine vtable before clearing the forwarding target.
+        // Any call that already entered our callback can still reach the original.
         if (inputPointer && *inputPointer && hook.wasEverInstalled()) {
             auto** objectVmt = reinterpret_cast<std::uintptr_t**>(*inputPointer);
             hook.uninstall(*objectVmt);
         }
+
+        if (activeInstance == this)
+            activeInstance = nullptr;
 
         originalCreateMove = nullptr;
     }
