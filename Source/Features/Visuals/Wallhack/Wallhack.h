@@ -34,12 +34,14 @@ public:
         player.active = true;
         if (!enabled() || !shouldDraw(playerPawn)) {
             hideBox(player);
+            hideSkeleton(player);
             return;
         }
 
         const auto origin = playerPawn.absOrigin();
         if (!origin.hasValue()) {
             hideBox(player);
+            hideSkeleton(player);
             return;
         }
 
@@ -50,6 +52,11 @@ public:
             drawBox(playerPawn, origin.value(), player);
         else
             hideBox(player);
+
+        if (showSkeleton())
+            drawSkeleton(playerPawn, origin.value(), player);
+        else
+            hideSkeleton(player);
     }
 
     void beginFrame() const noexcept
@@ -61,8 +68,10 @@ public:
     void endFrame() const noexcept
     {
         for (auto& player : state().players) {
-            if (!player.active)
+            if (!player.active) {
                 hideBox(player);
+                hideSkeleton(player);
+            }
         }
     }
 
@@ -71,6 +80,10 @@ public:
         for (auto& player : state().players) {
             hookContext.template make<PanoramaUiEngine>().deletePanelByHandle(player.boxHandle);
             player.boxHandle = {};
+            for (auto& handle : player.skeletonHandles) {
+                hookContext.template make<PanoramaUiEngine>().deletePanelByHandle(handle);
+                handle = {};
+            }
             player.active = false;
         }
     }
@@ -87,6 +100,7 @@ private:
     [[nodiscard]] bool showEnemies() const noexcept { return GET_CONFIG_VAR(wallhack_vars::ShowEnemies); }
     [[nodiscard]] bool showTeammates() const noexcept { return GET_CONFIG_VAR(wallhack_vars::ShowTeammates); }
     [[nodiscard]] bool showBoxes() const noexcept { return GET_CONFIG_VAR(wallhack_vars::ShowBoxes); }
+    [[nodiscard]] bool showSkeleton() const noexcept { return GET_CONFIG_VAR(wallhack_vars::ShowSkeleton); }
     [[nodiscard]] bool showInfo() const noexcept { return GET_CONFIG_VAR(wallhack_vars::ShowInfo); }
 
     [[nodiscard]] bool shouldDraw(auto&& playerPawn) const noexcept
@@ -171,6 +185,80 @@ private:
             hookContext.panoramaTransformFactory().scale(1.0f),
             hookContext.panoramaTransformFactory().translate(centerX, -centerY)
         }.applyTo(panel);
+    }
+
+    void drawSkeleton(auto&& playerPawn, const cs2::Vector& origin, auto& player) const noexcept
+    {
+        static constexpr std::array<float, WallhackState::kJoints> offsets{
+            64.0f, 56.0f, 48.0f, 38.0f, 28.0f, 18.0f, 10.0f, 0.0f, -20.0f, -44.0f
+        };
+
+        auto&& converter = hookContext.template make<WorldToClipSpaceConverter>();
+        for (std::size_t joint = 0; joint < offsets.size(); ++joint) {
+            const auto clip = converter.toClipSpace(origin + cs2::Vector{0.0f, 0.0f, offsets[joint]});
+            if (!clip.onScreen()) {
+                hideJointPanel(player, joint);
+                continue;
+            }
+
+            auto&& panel = jointPanel(player, joint);
+            if (!panel)
+                continue;
+
+            const auto distance = distanceTo(origin);
+            const auto size = distance > 0.0f ? (2600.0f / distance) : 4.0f;
+            const auto ndc = clip.toNormalizedDeviceCoordinates();
+            panel.setVisible(true);
+            panel.setWidth(cs2::CUILength{size, cs2::CUILength::k_EUILengthLength});
+            panel.setHeight(cs2::CUILength{size, cs2::CUILength::k_EUILengthLength});
+            panel.setPosition(cs2::CUILength::percent(50.0f), cs2::CUILength::percent(50.0f));
+            panel.setBackgroundColor(playerPawn.isEnemy().value_or(true)
+                ? cs2::Color{255, 80, 80, 220}
+                : cs2::Color{120, 200, 255, 220});
+            PanoramaTransformations{
+                hookContext.panoramaTransformFactory().scale(1.0f),
+                hookContext.panoramaTransformFactory().translate(ndc.getX(), ndc.getY())
+            }.applyTo(panel);
+        }
+    }
+
+    void hideSkeleton(auto& player) const noexcept
+    {
+        for (std::size_t joint = 0; joint < WallhackState::kJoints; ++joint)
+            hideJointPanel(player, joint);
+    }
+
+    void hideJointPanel(auto& player, std::size_t joint) const noexcept
+    {
+        auto& handle = player.skeletonHandles[joint];
+        if (!handle.isValid())
+            return;
+        auto&& panel = hookContext.template make<PanelHandle>(handle).get();
+        if (panel)
+            panel.setVisible(false);
+    }
+
+    [[nodiscard]] auto jointPanel(auto& player, std::size_t joint) const noexcept
+    {
+        auto&& handle = hookContext.template make<PanelHandle>(player.skeletonHandles[joint]);
+        return handle.getOrInit([this] {
+            auto&& reticle = hookContext.hud().getHudReticle();
+            if (!reticle)
+                return hookContext.template make<PanoramaUiPanel>(nullptr);
+
+            auto&& panel = hookContext.panelFactory().createPanel(reticle).uiPanel();
+            if (panel)
+                panel.fitParent();
+            return panel;
+        });
+    }
+
+    [[nodiscard]] float distanceTo(const cs2::Vector& position) const noexcept
+    {
+        auto&& local = hookContext.activeLocalPlayerPawn();
+        if (!local)
+            return 0.0f;
+        return cs2::Vector::distance(local.absOrigin().valueOr(cs2::Vector{}), position);
     }
 
     void hideBox(auto& player) const noexcept
