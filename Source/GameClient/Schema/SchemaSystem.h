@@ -78,12 +78,12 @@ public:
             bool matches = true;
             bool terminated = false;
             for (std::size_t character = 0; character < 128; ++character) {
-                if (name[character] == '\\0') {
+                if (name[character] == '\0') {
                     terminated = true;
-                    matches = fieldName[character] == '\\0';
+                    matches = fieldName[character] == '\0';
                     break;
                 }
-                if (fieldName[character] == '\\0' || name[character] != fieldName[character]) {
+                if (fieldName[character] == '\0' || name[character] != fieldName[character]) {
                     matches = false;
                     break;
                 }
