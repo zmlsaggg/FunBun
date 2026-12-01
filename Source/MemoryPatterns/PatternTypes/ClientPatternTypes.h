@@ -30,6 +30,12 @@ using CSGOInputGetViewAngles = float*(cs2::CCSGOInput*, int);
 STRONG_TYPE_ALIAS(CSGOInputSetViewAnglesFunction, CSGOInputSetViewAngles*);
 STRONG_TYPE_ALIAS(CSGOInputGetViewAnglesFunction, CSGOInputGetViewAngles*);
 
+// Client.dll functions used to locate the live CUserCmd without assuming a fixed ring offset.
+using GetUserCmdManager = void*(void* inputOrController);
+using GetCUserCmdBySequenceNumber = void*(void* manager, int sequenceNumber);
+STRONG_TYPE_ALIAS(GetUserCmdManagerFunction, GetUserCmdManager*);
+STRONG_TYPE_ALIAS(GetCUserCmdBySequenceNumberFunction, GetCUserCmdBySequenceNumber*);
+
 #if IS_WIN64()
 STRONG_TYPE_ALIAS(SetSceneObjectAttributeFloat4, void(*)(cs2::SceneObjectAttributes::FloatAttributes* attributes, unsigned int attributeNameHash, float value[4]));
 #else
