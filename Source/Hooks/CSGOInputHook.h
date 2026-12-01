@@ -57,17 +57,26 @@ public:
         if (slot == length)
             return false;
 
-        if (!hook.install(vmtLengthCalculator, *objectVmt))
-            return false;
+        // Publish the original before replacing the slot, so a concurrent game
+        // thread can never enter the callback before its forwarding target exists.
+        originalCreateMove = reinterpret_cast<cs2::CCSGOInput::CreateMove*>((*objectVmt)[slot]);
+        activeInstance = this;
 
-        originalCreateMove = hook.hook(slot, &onCreateMove);
-        if (!originalCreateMove) {
+        if (!hook.install(vmtLengthCalculator, *objectVmt)) {
+            activeInstance = nullptr;
+            originalCreateMove = nullptr;
+            return false;
+        }
+
+        const auto hookedOriginal = hook.hook(slot, &onCreateMove);
+        if (!hookedOriginal) {
             hook.uninstall(*objectVmt);
+            activeInstance = nullptr;
+            originalCreateMove = nullptr;
             return false;
         }
 
         createMoveSlot = slot;
-        activeInstance = this;
         return true;
     }
 
