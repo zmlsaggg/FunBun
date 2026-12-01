@@ -221,13 +221,13 @@ $.Osiris = (function () {
 
     $.CreatePanel('Label', viewmodelTabButton, '', { text: "Viewmodel", style: "color: #fff0fb; font-weight: bold; font-size: 15px;" });
 
-    var wallhackTabButton = $.CreatePanel('RadioButton', centerContainer, 'wallhack_button', {
+    var espTabButton = $.CreatePanel('RadioButton', centerContainer, 'wallhack_button', {
         group: "VisualsNavBar",
         class: "content-navbar__tabs__btn",
         onactivate: "$.Osiris.navigateToSubTab('visuals', 'wallhack');"
     });
 
-    $.CreatePanel('Label', wallhackTabButton, '', { text: "Wallhack", style: "color: #fff0fb; font-weight: bold; font-size: 15px;" });
+    $.CreatePanel('Label', espTabButton, '', { text: "ESP", style: "color: #fff0fb; font-weight: bold; font-size: 15px;" });
   };
 
   var createCombatNavbar = function () {
@@ -844,23 +844,23 @@ u8R"(
   separator(playerIcons);
   createYesNoDropDown(playerIcons, 'Show Blinded By Flashbang Icon', 'visuals', 'player_info_blinded');
 
-  var wallhackTab = createSubTab(visuals, 'wallhack');
-  var wallhackSection = createSection(wallhackTab, 'Wallhack');
-  createOnOffDropDown(wallhackSection, "Enable Wallhack", 'visuals', 'wallhack_enabled');
-  separator(wallhackSection);
-  createYesNoDropDown(wallhackSection, "Show Enemies", 'visuals', 'wallhack_enemies');
-  separator(wallhackSection);
-  createYesNoDropDown(wallhackSection, "Show Teammates", 'visuals', 'wallhack_teammates');
-  separator(wallhackSection);
-  createYesNoDropDown(wallhackSection, "Show Skeleton", 'visuals', 'wallhack_skeleton');
-  separator(wallhackSection);
-  createYesNoDropDown(wallhackSection, "Show Player Info", 'visuals', 'wallhack_info');
-  separator(wallhackSection);
-  createYesNoDropDown(wallhackSection, "Show Boxes", 'visuals', 'wallhack_boxes');
-  separator(wallhackSection);
-  createYesNoDropDown(wallhackSection, "Show Distance", 'visuals', 'wallhack_distance');
-  separator(wallhackSection);
-  createYesNoDropDown(wallhackSection, "Show Health", 'visuals', 'wallhack_health');
+  var espTab = createSubTab(visuals, 'wallhack');
+  var espSection = createSection(espTab, 'ESP');
+  createOnOffDropDown(espSection, "Enable ESP", 'visuals', 'wallhack_enabled');
+  separator(espSection);
+  createYesNoDropDown(espSection, "Show Enemies", 'visuals', 'wallhack_enemies');
+  separator(espSection);
+  createYesNoDropDown(espSection, "Show Teammates", 'visuals', 'wallhack_teammates');
+  separator(espSection);
+  createYesNoDropDown(espSection, "Show Skeleton", 'visuals', 'wallhack_skeleton');
+  separator(espSection);
+  createYesNoDropDown(espSection, "Show Player Info", 'visuals', 'wallhack_info');
+  separator(espSection);
+  createYesNoDropDown(espSection, "Show Boxes", 'visuals', 'wallhack_boxes');
+  separator(espSection);
+  createYesNoDropDown(espSection, "Show Distance", 'visuals', 'wallhack_distance');
+  separator(espSection);
+  createYesNoDropDown(espSection, "Show Health", 'visuals', 'wallhack_health');
 
   var outlineGlowTab = createSubTab(visuals, 'outline_glow');
 
