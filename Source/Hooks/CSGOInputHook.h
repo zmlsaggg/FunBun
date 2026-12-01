@@ -8,6 +8,7 @@
 #include <Config/ConfigVariables.h>
 #include <Features/Combat/Spinbot/SpinbotConfigVariables.h>
 #include <CS2/Classes/CCSGOInput.h>
+#include "CSGOInputCallback.h"
 #include <Vmt/VmtLengthCalculator.h>
 #include <Vmt/VmtSwapper.h>
 
@@ -18,10 +19,11 @@ public:
 
     CSGOInputHook(cs2::CCSGOInput** inputPointer, cs2::CCSGOInput::CreateMove* expectedCreateMove,
         SetViewAngles* setViewAngles, GetViewAngles* getViewAngles, ConfigVariables* configVariables,
-        const VmtLengthCalculator& vmtLengthCalculator) noexcept
+        CSGOInputCreateMoveCallback createMoveCallback, const VmtLengthCalculator& vmtLengthCalculator) noexcept
         : inputPointer{inputPointer}, expectedCreateMove{expectedCreateMove},
           setViewAngles{setViewAngles}, getViewAngles{getViewAngles},
-          configVariables{configVariables}, vmtLengthCalculator{vmtLengthCalculator}
+          configVariables{configVariables}, createMoveCallback{createMoveCallback},
+          vmtLengthCalculator{vmtLengthCalculator}
     {
     }
 
@@ -114,7 +116,11 @@ private:
     {
         const auto instance = activeInstance;
         if (!instance || !instance->originalCreateMove) return;
+
+        // Let the game construct/update this tick's command before features inspect it.
         instance->originalCreateMove(thisptr, slot, commandType);
+        if (instance->createMoveCallback)
+            instance->createMoveCallback(thisptr, slot, commandType);
         instance->applySpinbot(thisptr, slot);
     }
 
@@ -125,6 +131,7 @@ private:
     SetViewAngles* setViewAngles{};
     GetViewAngles* getViewAngles{};
     ConfigVariables* configVariables{};
+    CSGOInputCreateMoveCallback createMoveCallback{};
     VmtLengthCalculator vmtLengthCalculator;
     VmtSwapper hook;
     cs2::CCSGOInput::CreateMove* originalCreateMove{nullptr};
