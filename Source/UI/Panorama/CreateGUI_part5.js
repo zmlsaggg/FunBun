@@ -62,7 +62,21 @@
 
   var wallhackTab = createSubTab(visuals, 'wallhack');
   var wallhackSection = createSection(wallhackTab, 'Wallhack');
-  createOnOffDropDown(wallhackSection, "Enable Wallhack", 'visuals', 'wallhack_enabled');
+  createOnOffDropDown(wallhackSection, "Enable ESP", 'visuals', 'wallhack_enabled');
+  separator(wallhackSection);
+  createYesNoDropDown(wallhackSection, "Show Enemies", 'visuals', 'wallhack_enemies');
+  separator(wallhackSection);
+  createYesNoDropDown(wallhackSection, "Show Teammates", 'visuals', 'wallhack_teammates');
+  separator(wallhackSection);
+  createYesNoDropDown(wallhackSection, "Show 2D Boxes", 'visuals', 'wallhack_boxes');
+  separator(wallhackSection);
+  createYesNoDropDown(wallhackSection, "Show Skeleton", 'visuals', 'wallhack_skeleton');
+  separator(wallhackSection);
+  createYesNoDropDown(wallhackSection, "Show Player Info", 'visuals', 'wallhack_info');
+  separator(wallhackSection);
+  createYesNoDropDown(wallhackSection, "Show Distance", 'visuals', 'wallhack_distance');
+  separator(wallhackSection);
+  createYesNoDropDown(wallhackSection, "Show Health", 'visuals', 'wallhack_health');
 
   var outlineGlowTab = createSubTab(visuals, 'outline_glow');
 
