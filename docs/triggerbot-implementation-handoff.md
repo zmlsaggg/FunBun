@@ -36,5 +36,9 @@ Updated: 2026-12-02
 - PR #74 only changes view angles through signature-resolved functions. It does not provide packet-level anti-aim/desync.
 - No Triggerbot runtime implementation has been merged as of this handoff.
 
+## Triggerbot implementation checkpoints
+- PR #75: durable implementation handoff (documentation only), merged.
+- PR #76: registers signature-resolved `GetUserCmdManager` and `GetCUserCmdBySequenceNumber` accessors for the Windows client pattern set. These are candidate SDK-derived signatures, not yet consumed by runtime code; command pointers must still be validated before use.
+
 ## Next concrete milestone
-Implement and review the game-thread bridge plus runtime SchemaSystem field lookup. Keep this PR limited to the durable handoff note; subsequent PRs should contain functional code, not just status updates.
+Implement the game-thread bridge and runtime SchemaSystem field lookup for `C_CSPlayerPawnBase::m_iIDEntIndex`. Then resolve and validate the current CUserCmd through the newly registered accessors before any attack-button mutation. Keep ESP/Fly out of scope.
