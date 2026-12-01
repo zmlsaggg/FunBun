@@ -21,6 +21,8 @@ struct ClientPatterns {
             .template addPattern<PointerToClientMode, CodePattern{"57 48 83 EC ? 33 DB 48 8D 3D ? ? ? ? 48 8D"}.add(10).abs()>()
             // Current pCSGOInputInstance global pointer and CreateMove signatures.
             .template addPattern<CSGOInputPointer, CodePattern{"48 89 05 ? ? ? ? 0F 57 C0 0F 11 05"}.add(3).abs()>()
-            .template addPattern<CSGOInputCreateMoveFunction, CodePattern{"85 D2 0F 85 ? ? ? ? 48 8B C4 44 88 40 18 89"}>();
+            .template addPattern<CSGOInputCreateMoveFunction, CodePattern{"85 D2 0F 85 ? ? ? ? 48 8B C4 44 88 40 18 89"}>()
+            .template addPattern<CSGOInputSetViewAnglesFunction, CodePattern{"85 D2 75 ? 48 63 81 50 0B 00 00 F2 41 0F 10 00"}>()
+            .template addPattern<CSGOInputGetViewAnglesFunction, CodePattern{"4C 8B C1 85 D2 74 08 48 8D 05 ? ? ? ? C3"}>();
     }
 };
