@@ -67,7 +67,7 @@ public:
             const auto* field = reinterpret_cast<const std::byte*>(fields) + static_cast<std::size_t>(i) * 0x20;
             const char* name{};
             std::memcpy(&name, field, sizeof(name));
-            if (!isPlausibleAddress(name)
+            if (!isPlausibleAddress(name))
                 continue;
 
             // Compare bounded names; never trust schema strings to be terminated indefinitely.
