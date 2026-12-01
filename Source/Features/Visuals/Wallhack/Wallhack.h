@@ -34,12 +34,14 @@ public:
         player.active = true;
         if (!enabled() || !shouldDraw(playerPawn)) {
             hideBox(player);
+            hideSkeleton(player);
             return;
         }
 
         const auto origin = playerPawn.absOrigin();
         if (!origin.hasValue()) {
             hideBox(player);
+            hideSkeleton(player);
             return;
         }
 
@@ -66,8 +68,10 @@ public:
     void endFrame() const noexcept
     {
         for (auto& player : state().players) {
-            if (!player.active)
+            if (!player.active) {
                 hideBox(player);
+                hideSkeleton(player);
+            }
         }
     }
 
