@@ -7,12 +7,11 @@
 
 struct WallhackState {
     static constexpr std::size_t kMaxPlayers = 64;
-    static constexpr std::size_t kJoints = 10;
 
-    struct PlayerSkeleton {
+    struct PlayerEsp {
         bool active{false};
-        std::array<cs2::PanelHandle, kJoints> jointHandles{};
+        cs2::PanelHandle boxHandle{};
     };
 
-    std::array<PlayerSkeleton, kMaxPlayers> skeletons{};
+    std::array<PlayerEsp, kMaxPlayers> players{};
 };
