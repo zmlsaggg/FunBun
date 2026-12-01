@@ -33,7 +33,7 @@ jobs:
       run: cmake -Werror=dev -DCMAKE_BUILD_TYPE=${{ matrix.configuration }} -DENABLE_TESTS="unit;functional" -DCMAKE_COMPILE_WARNING_AS_ERROR=1 -DCMAKE_UNITY_BUILD=ON -DCMAKE_UNITY_BUILD_BATCH_SIZE=4 -B build
 
     - name: Build source
-      run: cmake --build build --target Osiris --parallel
+      run: cmake --build build --target FunBun --parallel
 
     - name: Build unit tests
       run: cmake --build build --target UnitTests --parallel
