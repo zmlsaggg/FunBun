@@ -82,7 +82,6 @@ private:
     static constexpr float kHalfWidth = 16.0f;
     static constexpr float kHalfDepth = 16.0f;
     static constexpr float kStandingHeight = 72.0f;
-    static constexpr float kCrouchedHeight = 54.0f;
 
     [[nodiscard]] bool enabled() const noexcept { return GET_CONFIG_VAR(wallhack_vars::Enabled); }
     [[nodiscard]] bool showEnemies() const noexcept { return GET_CONFIG_VAR(wallhack_vars::ShowEnemies); }
