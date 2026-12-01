@@ -136,10 +136,10 @@ private:
         };
 
         auto&& converter = hookContext.template make<WorldToClipSpaceConverter>();
-        auto minX = 1.0f;
-        auto minY = 1.0f;
-        auto maxX = -1.0f;
-        auto maxY = -1.0f;
+        auto minX = 100.0f;
+        auto minY = 100.0f;
+        auto maxX = 0.0f;
+        auto maxY = 0.0f;
 
         for (const auto& corner : corners) {
             const auto clip = converter.toClipSpace(corner);
@@ -149,18 +149,24 @@ private:
             }
 
             const auto ndc = clip.toNormalizedDeviceCoordinates();
-            if (!std::isfinite(ndc.getX()) || !std::isfinite(ndc.getY())) {
+            const auto x = ndc.getX().m_flValue;
+            const auto y = ndc.getY().m_flValue;
+            if (!std::isfinite(x) || !std::isfinite(y)) {
                 hideBox(player);
                 return;
             }
-            minX = std::min(minX, ndc.getX());
-            minY = std::min(minY, ndc.getY());
-            maxX = std::max(maxX, ndc.getX());
-            maxY = std::max(maxY, ndc.getY());
+            if (x < minX)
+                minX = x;
+            if (y < minY)
+                minY = y;
+            if (x > maxX)
+                maxX = x;
+            if (y > maxY)
+                maxY = y;
         }
 
-        const auto width = (maxX - minX) * 50.0f;
-        const auto heightPercent = (maxY - minY) * 50.0f;
+        const auto width = maxX - minX;
+        const auto heightPercent = maxY - minY;
         if (width < 0.1f || heightPercent < 0.1f || width > 100.0f || heightPercent > 100.0f) {
             hideBox(player);
             return;
@@ -183,7 +189,9 @@ private:
         const auto centerY = (minY + maxY) * 0.5f;
         PanoramaTransformations{
             hookContext.panoramaTransformFactory().scale(1.0f),
-            hookContext.panoramaTransformFactory().translate(centerX, -centerY)
+            hookContext.panoramaTransformFactory().translate(
+                cs2::CUILength::percent(centerX - 50.0f),
+                cs2::CUILength::percent(centerY - 50.0f))
         }.applyTo(panel);
     }
 
