@@ -38,6 +38,7 @@
 #include <Platform/DynamicLibrary.h>
 #include <Platform/VmtFinder.h>
 #include <Vmt/VmtLengthCalculator.h>
+#include <Platform/Macros/IsPlatform.h>
 
 #include "OsirisDirectoryPath.h"
 
