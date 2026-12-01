@@ -58,7 +58,7 @@ jobs:
       # its CMake developer warnings to fatal errors.
       run: cmake -DENABLE_TESTS="unit;functional" -DCMAKE_COMPILE_WARNING_AS_ERROR=1 -DCMAKE_UNITY_BUILD=ON -DCMAKE_UNITY_BUILD_BATCH_SIZE=4 -A x64 ${{ env.toolset }} -B build
     - name: Build source
-      run: cmake --build build --target Osiris --config ${{ matrix.configuration }}
+      run: cmake --build build --target FunBun --config ${{ matrix.configuration }}
     - name: Build unit tests
       run: cmake --build build --target UnitTests --config ${{ matrix.configuration }}
     - name: Build functional tests
@@ -96,7 +96,7 @@ jobs:
         echo "Creating $version"
     - uses: actions/download-artifact@v4
       with:
-        name: Helper-Windows-x64
+        name: FunBun-Windows-x64
         path: release
     - name: Publish release and tag
       uses: softprops/action-gh-release@v2
