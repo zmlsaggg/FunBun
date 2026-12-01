@@ -18,6 +18,10 @@ struct ClientPatterns {
             .template addPattern<LocalPlayerControllerPointer, CodePattern{"48 83 3D ? ? ? ? 00 0F 95"}.add(3).abs(5)>()
             .template addPattern<ManageGlowSceneObjectPointer, CodePattern{"E8 ? ? ? ? 48 8B 4F ? 0F 28 7C"}.add(1).abs()>()
             .template addPattern<SetSceneObjectAttributeFloat4, CodePattern{"0F ? 74 24 ? E8 ? ? ? ? FF C6 48 ? C3"}.add(6).abs()>()
-            .template addPattern<PointerToClientMode, CodePattern{"57 48 83 EC ? 33 DB 48 8D 3D ? ? ? ? 48 8D"}.add(10).abs()>();
+            .template addPattern<PointerToClientMode, CodePattern{"57 48 83 EC ? 33 DB 48 8D 3D ? ? ? ? 48 8D"}.add(10).abs()>()
+            // Resolve the current client.dll CCSGOInput singleton from its static initializer.
+            .template addPattern<CSGOInputPointer, CodePattern{"48 83 EC ? 48 8D 0D ? ? ? ? E8 ? ? ? ? 33 C9 C7 05"}.add(7).abs>()
+            // Independent function signature; installation requires vtable[5] to match.
+            .template addPattern<CSGOInputCreateMoveFunction, CodePattern{"85 D2 0F 85 ? ? ? ? 48 8B C4 44 88 40"}>();
     }
 };
