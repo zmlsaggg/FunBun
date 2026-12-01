@@ -107,8 +107,11 @@ void ViewRenderHook_onRenderStart(cs2::CViewRender* thisptr) noexcept
     soundWatcher.update();
     SoundFeatures{hookContext.soundWatcherState(), hookContext.hooks().viewRenderHook, hookContext}.runOnViewMatrixUpdate();
 
+    // Fly currently writes player velocity from ViewRenderHook_onRenderStart.
+    // This is a render callback, not a movement/command update point. Keep Fly
+    // detached until it is reimplemented on a validated game movement hook;
+    // executing setVelocity() here can destabilize the client.
     hookContext.updateInputState();
-    hookContext.make<Fly>().run();
     hookContext.make<NoScopeInaccuracyVis>().update();
     hookContext.make<RenderingHookEntityLoop>().run();
     hookContext.make<GlowSceneObjects>().removeUnreferencedObjects();
