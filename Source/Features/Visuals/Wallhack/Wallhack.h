@@ -170,8 +170,13 @@ private:
     {
         auto&& handle = hookContext.template make<PanelHandle>(skeleton.jointHandles[joint]);
         return handle.getOrInit([this] {
-            auto&& panel = hookContext.panelFactory().createPanel(hookContext.hud().getHudReticle()).uiPanel();
-            panel.fitParent();
+            auto&& reticle = hookContext.hud().getHudReticle();
+            if (!reticle)
+                return hookContext.template make<PanoramaUiPanel>(nullptr);
+
+            auto&& panel = hookContext.panelFactory().createPanel(reticle).uiPanel();
+            if (panel)
+                panel.fitParent();
             return panel;
         });
     }
