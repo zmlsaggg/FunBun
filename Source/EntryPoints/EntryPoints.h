@@ -36,6 +36,9 @@ static unsigned int panoramaGuiRetryCounter = 63;
     hookContext.config().init();
     hookContext.config().scheduleLoad();
     hookContext.hooks().viewRenderHook.install();
+    // Installs only when the current build signatures and live vtable agree.
+    // The callback forwards CreateMove unchanged; Fly stays detached.
+    hookContext.hooks().csgoInputHook.install();
     tryInitializePanoramaGUI(hookContext);
 }
 
@@ -68,6 +71,7 @@ int SDLHook_PeepEvents(void* events, int numevents, int action, unsigned minType
     hookContext.template make<BombStatusPanel>().onUnload();
     hookContext.template make<InWorldPanels>().onUnload();
     hookContext.template make<PanoramaGUI>().onUnload();
+    hookContext.hooks().csgoInputHook.uninstall();
     hookContext.hooks().viewRenderHook.uninstall();
     hookContext.template make<ClientModeHooks>().restoreGetViewmodelFov();
     hookContext.template make<PlayerModelGlowPreview>().onUnload();
