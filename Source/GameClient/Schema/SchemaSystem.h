@@ -32,6 +32,8 @@ public:
             return std::nullopt;
 
         auto** schemaVtable = *reinterpret_cast<void***>(schemaInterface);
+        if (!isPlausibleObject(schemaVtable) || !isPlausibleAddress(schemaVtable[13]))
+            return std::nullopt;
         using FindTypeScopeForModule = void*(void*, const char*, void*);
         auto findTypeScope = reinterpret_cast<FindTypeScopeForModule*>(schemaVtable[13]);
         if (!findTypeScope)
@@ -42,6 +44,8 @@ public:
             return std::nullopt;
 
         auto** scopeVtable = *reinterpret_cast<void***>(typeScope);
+        if (!isPlausibleObject(scopeVtable) || !isPlausibleAddress(scopeVtable[2]))
+            return std::nullopt;
         using FindDeclaredClass = void*(void*, const char*);
         auto findDeclaredClass = reinterpret_cast<FindDeclaredClass*>(scopeVtable[2]);
         if (!findDeclaredClass)
@@ -70,10 +74,21 @@ public:
             if (!isPlausibleAddress(name))
                 continue;
 
-            // Compare bounded names; never trust schema strings to be terminated indefinitely.
-            char candidate[128]{};
-            std::memcpy(candidate, name, sizeof(candidate) - 1);
-            if (std::strcmp(candidate, fieldName) != 0)
+            // Compare a bounded name without reading past its terminator.
+            bool matches = true;
+            bool terminated = false;
+            for (std::size_t character = 0; character < 128; ++character) {
+                if (name[character] == '\\0') {
+                    terminated = true;
+                    matches = fieldName[character] == '\\0';
+                    break;
+                }
+                if (fieldName[character] == '\\0' || name[character] != fieldName[character]) {
+                    matches = false;
+                    break;
+                }
+            }
+            if (!matches || !terminated)
                 continue;
 
             std::int32_t offset{};
