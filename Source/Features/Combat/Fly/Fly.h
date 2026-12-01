@@ -46,7 +46,10 @@ public:
         // This keeps acceleration consistent at 60/120/240 FPS and clamps
         // hitches so a long frame cannot produce an abrupt velocity jump.
         const auto rawFrameTime = hookContext.globalVars().frametime().valueOr(1.0f / 60.0f);
-        const auto frameTime = std::clamp(rawFrameTime, 0.001f, 0.05f);
+        const auto safeFrameTime = rawFrameTime == rawFrameTime && rawFrameTime > 0.0f && rawFrameTime < 1.0f
+            ? rawFrameTime
+            : (1.0f / 60.0f);
+        const auto frameTime = std::clamp(safeFrameTime, 0.001f, 0.05f);
         // Rational approximation of exponential smoothing; avoids a runtime
         // expf dependency that breaks Release linking on Linux and Windows.
         const auto response = kAccelerationResponse * frameTime;
@@ -57,7 +60,8 @@ public:
         // from an invented origin/direction and could overwrite valid motion.
         const auto currentVelocity = playerPawn.velocity();
         const auto eyeAngles = playerPawn.eyeAngles();
-        if (!currentVelocity || !eyeAngles.hasValue()) {
+        if (!currentVelocity || !eyeAngles.hasValue()
+            || !isFiniteVector(*currentVelocity) || !isValidEyeAngles(eyeAngles.value())) {
             flyState.active = false;
             flyState.velocity = {};
             return;
@@ -81,11 +85,32 @@ private:
         return deg * kPi / 180.0f;
     }
 
+    [[nodiscard]] static bool isFiniteComponent(float value) noexcept
+    {
+        return value == value && value >= -100000.0f && value <= 100000.0f;
+    }
+
+    [[nodiscard]] static bool isFiniteVector(const cs2::Vector& value) noexcept
+    {
+        return isFiniteComponent(value.x) && isFiniteComponent(value.y) && isFiniteComponent(value.z);
+    }
+
+    [[nodiscard]] static bool isValidEyeAngles(const cs2::Vector& angles) noexcept
+    {
+        // CS2 eye pitch is bounded around +/-90 degrees; yaw should be
+        // normalized by the engine. Reject corrupt values before trig math.
+        return isFiniteComponent(angles.x) && isFiniteComponent(angles.y)
+            && angles.x >= -90.0f && angles.x <= 90.0f
+            && angles.y >= -360.0f && angles.y <= 360.0f;
+    }
+
     [[nodiscard]] static float fastSin(float angle) noexcept
     {
-        while (angle > kPi)
+        // Inputs are validated before reaching this function. At most two
+        // constant-time reductions are needed, never an unbounded loop.
+        if (angle > kPi)
             angle -= kTwoPi;
-        while (angle < -kPi)
+        if (angle < -kPi)
             angle += kTwoPi;
 
         const auto sign = angle < 0.0f ? -1.0f : 1.0f;
