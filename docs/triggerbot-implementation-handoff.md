@@ -39,6 +39,7 @@ Updated: 2026-12-02
 ## Triggerbot implementation checkpoints
 - PR #75: durable implementation handoff (documentation only), merged.
 - PR #76: registers signature-resolved `GetUserCmdManager` and `GetCUserCmdBySequenceNumber` accessors for the Windows client pattern set. These are candidate SDK-derived signatures, not yet consumed by runtime code; command pointers must still be validated before use.
+- PR #77: adds a runtime `SchemaSystem_001` field resolver and `PlayerPawn::entityIndexUnderCrosshair()` using `C_CSPlayerPawnBase::m_iIDEntIndex`; no fixed field offset fallback. Runtime ABI/vtable behavior still needs in-game validation.
 
 ## Next concrete milestone
 Implement the game-thread bridge and runtime SchemaSystem field lookup for `C_CSPlayerPawnBase::m_iIDEntIndex`. Then resolve and validate the current CUserCmd through the newly registered accessors before any attack-button mutation. Keep ESP/Fly out of scope.
