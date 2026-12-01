@@ -36,6 +36,7 @@
 #include <UI/Panorama/PanoramaGuiState.h>
 #include <OutlineGlow/GlowSceneObjectsState.h>
 #include <Platform/DynamicLibrary.h>
+#include <GameClient/Schema/SchemaSystem.h>
 #include <Platform/VmtFinder.h>
 #include <Vmt/VmtLengthCalculator.h>
 #include <Platform/Macros/IsPlatform.h>
@@ -47,7 +48,7 @@
 
 struct FullGlobalContext {
     FullGlobalContext(PeepEventsHook peepEventsHook, sdl3::SDL_GetKeyboardState* getKeyboardState, DynamicLibrary clientDLL, DynamicLibrary panoramaDLL, const MemoryPatterns& memoryPatterns, Tier0Dll tier0Dll) noexcept
-        : worldRendererDLL{WorldRendererDll{}}, patternSearchResults{memoryPatterns}
+         : worldRendererDLL{WorldRendererDll{}}, schemaSystem{DynamicLibrary{cs2::SCHEMASYSTEM_DLL}}, patternSearchResults{memoryPatterns}
         , fileNameSymbolTableState{tier0Dll}
         , memAllocState{tier0Dll}
         , stylePropertySymbolsAndVMTs{StylePropertySymbolMap{patternSearchResults.get<PointerToStylePropertySymbols>()}, VmtFinder{panoramaDLL.getVmtFinderParams()}}
@@ -74,6 +75,7 @@ struct FullGlobalContext {
 
     OsirisDirectoryPath osirisDirectoryPath;
     WorldRendererDll worldRendererDLL;
+    SchemaSystem schemaSystem;
     ConfigState configState;
     AllMemoryPatternSearchResults patternSearchResults;
     FileNameSymbolTableState fileNameSymbolTableState;

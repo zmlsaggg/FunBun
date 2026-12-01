@@ -1,7 +1,9 @@
 #pragma once
 
 #include <algorithm>
+#include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <optional>
 
 #include <CS2/Classes/Color.h>
@@ -106,6 +108,20 @@ public:
     {
         if (const auto fn = hookContext.patternSearchResults().template get<SetAbsVelocityFunction>())
             fn(playerPawn, velocity);
+    }
+
+    [[nodiscard]] std::optional<std::int32_t> entityIndexUnderCrosshair() const noexcept
+    {
+        if (!playerPawn)
+            return std::nullopt;
+        const auto offset = hookContext.schemaSystem().fieldOffset("C_CSPlayerPawnBase", "m_iIDEntIndex");
+        if (!offset || *offset > 0x100000)
+            return std::nullopt;
+        std::int32_t entityIndex{};
+        std::memcpy(&entityIndex, reinterpret_cast<const std::byte*>(playerPawn) + *offset, sizeof(entityIndex));
+        if (entityIndex < 0 || entityIndex > 0x7FFF)
+            return std::nullopt;
+        return entityIndex;
     }
 
     [[nodiscard]] auto eyeAngles() const noexcept
