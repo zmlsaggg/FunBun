@@ -1,101 +1,78 @@
-# zmlsag
+# FunBun
 
-[![Windows](https://github.com/zmlsaggg/Helper/actions/workflows/windows.yml/badge.svg?branch=master&event=push)](https://github.com/zmlsaggg/Helper/actions/workflows/windows.yml)
-[![Linux](https://github.com/zmlsaggg/Helper/actions/workflows/linux.yml/badge.svg?branch=master&event=push)](https://github.com/zmlsaggg/Helper/actions/workflows/linux.yml)
+**FunBun** is an open-source Counter-Strike 2 client modification for Windows and Linux. It combines a Panorama-based interface with visual, HUD, and gameplay features, with active development focused on ESP, player movement experiments, and runtime stability.
 
-**zmlsag** is a cross-platform (Windows, Linux) Counter-Strike 2 modification with a Panorama-based GUI and rendering. This fork keeps the upstream feature base while using its own green visual identity.
+## Features
 
-## What's new
+### Visuals
+- **ESP** — player information panels and an experimental skeleton-style overlay.
+- **Glow** — player, weapon, bomb, and other supported entity highlighting.
+- **Player information** — in-world player details.
+- Additional visual options inherited from the current feature set, including viewmodel and scope-related customization.
 
-* 04 November 2025
-    * Improved smoothness of "Player Info in World" on moving players
+> ESP is still being developed. The current skeleton markers are provisional points, not a finished bone-based skeleton, and the box, distance, and health options are not yet fully implemented.
 
-* 30 October 2025
-    * Added Bomb Plant Alert feature
-        * Green color means the bomb will be planted before the end of the round if uninterrupted
-        * Red color means the bomb can not be planted before the end of the round
+### HUD and sound
+- Bomb plant and defuse alerts.
+- Bomb status and timer panels.
+- Killfeed preservation.
+- Sound visualizations for supported game events.
 
-    <img width="201" height="146" alt="Bomb Plant Alert" src="https://github.com/user-attachments/assets/21c0f8fb-a20d-42df-9857-f578cfc9b9f9" />
+### Movement development
+- **Fly** — the settings and movement calculation code exist, but the feature is intentionally disabled in the live game loop. The current-build `CCSGOInput::CreateMove` hook is a fail-closed probe that forwards the engine call unchanged; it does not yet apply movement input or enable flight.
+- **Wall / Noclip** — planned as a separate collision/movement feature. It is not implemented yet. It must not be confused with ESP or camera-only Freecam.
 
-* 23 October 2025
-    * Hostage Outline Glow hue is now customizable
+These features are documented as work in progress, not as working gameplay functionality.
 
-* 20 October 2025
-    * Added "No Scope Inaccuracy Visualization" feature
+## Releases
 
-    <img height="300" alt="no scope inaccuracy visualization" src="https://github.com/user-attachments/assets/860c944a-00b1-4b67-9d41-6f43e46f4252" />
+Download the latest **FunBun** release from the [GitHub Releases](https://github.com/zmlsaggg/FunBun/releases) page. Windows releases provide `FunBun.dll`.
 
-* 09 October 2025
-    * Added viewmodel fov modification
+Release tags use the format `v0.47`, `v0.48`, and so on; the displayed release names use **FunBun vX.YY**.
 
-    ![Viewmodel fov modification](https://github.com/user-attachments/assets/3b9d6bde-a68c-4739-913c-d3b6caba4117)
+## Building from source
 
-## Technical features
+### Windows
 
-* C++ runtime library (CRT) is not used in release builds
-* No heap memory allocations
-* No static imports in release build on Windows
-* No threads are created
-* Exceptions are not used
-* No external dependencies
+Requirements:
+- Visual Studio 2022 or newer
+- Desktop development with C++ workload
+- Windows SDK
 
-## Compiling
+Open the Visual Studio solution in the repository root and build **Release | x64**. The output binary is:
 
-### Prerequisites
+```
+x64/Release/FunBun.dll
+```
 
-#### Windows
+### Linux
 
-* **Microsoft Visual Studio 2022** with **Desktop development with C++** workload
+Requirements:
+- CMake 3.24+
+- GCC 14+ or Clang 18+
 
-#### Linux
+Configure and build:
 
-* **CMake 3.24** or newer
-* **g++ 14 or newer** or **clang++ 18 or newer**
+```bash
+cmake -DCMAKE_BUILD_TYPE=Release -B build
+cmake --build build -j"$(nproc)"
+```
 
-### Compiling from source
+The shared library is produced in:
 
-#### Windows
+```
+build/Source/libFunBun.so
+```
 
-Open **Osiris.sln** in Visual Studio 2022, set build configuration to **Release | x64**. Press *Build solution* and you should receive **Osiris.dll** file.
+## Development notes
 
-#### Linux
+- The project targets the current Counter-Strike 2 build; signatures and runtime interfaces can change after game updates.
+- Runtime hooks are installed only when their required patterns and live objects pass validation.
+- Fly remains detached until a movement integration point is validated. A successful compile or hook installation alone does not establish that flight works or is safe.
+- ESP, Fly, and Wall/Noclip have separate implementation paths and should be tested independently.
 
-Configure with CMake:
+## Credits and license
 
-    cmake -DCMAKE_BUILD_TYPE=Release -B build
+FunBun is developed as an independent project using an upstream open-source codebase as its foundation. Upstream license and copyright notices are retained in [LICENSE](LICENSE).
 
-Build:
-
-    cmake --build build -j $(nproc --all)
-
-After following these steps you should receive **libOsiris.so** file in **build/Source/** directory.
-
-### Loading / Injecting into game process
-
-#### Windows
-
-You need a **DLL injector** to inject (load) **Osiris.dll** into game process.
-
-Counter-Strike 2 blocks LoadLibrary injection method, so you have to use a manual mapping (aka reflective DLL injection) injector.
-
-**Xenos** and **Extreme Injector** are known to be **detected** by VAC.
-
-#### Linux
-
-You can simply run the following script in the directory containing **libOsiris.so**:
-
-    sudo gdb -batch-silent -p $(pidof cs2) -ex "call (void*)dlopen(\"$PWD/libOsiris.so\", 2)"
-
-However, this injection method might be detected by VAC as gdb is visible under **TracerPid** in `/proc/$(pidof cs2)/status` for the duration of the injection.
-
-## FAQ
-
-### Where are the settings stored on disk?
-
-In a configuration file `default.cfg` inside `%appdata%\OsirisCS2\configs` directory on Windows and `$HOME/OsirisCS2/configs` on Linux.
-
-## License
-
-> Copyright (c) 2018-2026 Daniel Krupiński
-
-This project is licensed under the [MIT License](https://opensource.org/licenses/mit-license.php) - see the [LICENSE](https://github.com/zmlsaggg/Helper/blob/master/LICENSE) file for details.
+This project is distributed under the MIT License.
