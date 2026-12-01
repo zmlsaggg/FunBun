@@ -35,8 +35,8 @@ jobs:
       if: matrix.os == 'windows-2022' && matrix.toolset == 'MSVC' && matrix.configuration == 'Release'
       uses: actions/upload-artifact@v4
       with:
-        name: Helper-Windows-x64
-        path: x64/Release/Osiris.dll
+        name: FunBun-Windows-x64
+        path: x64/Release/FunBun.dll
         if-no-files-found: error
         compression-level: 9
 
@@ -103,6 +103,6 @@ jobs:
       with:
         tag_name: ${{ steps.version.outputs.tag }}
         target_commitish: ${{ github.sha }}
-        name: Helper ${{ steps.version.outputs.tag }}
+        name: FunBun ${{ steps.version.outputs.tag }}
         generate_release_notes: true
-        files: release/Osiris.dll
+        files: release/FunBun.dll
