@@ -9,7 +9,7 @@
 #include <Vmt/VmtLengthCalculator.h>
 
 struct Hooks {
-    Hooks(PeepEventsHook peepEventsHook, cs2::CViewRender** viewRender, cs2::CCSGOInput* csgoInput, cs2::CCSGOInput::CreateMove* expectedCreateMove, const VmtLengthCalculator& clientVmtLengthCalculator) noexcept
+    Hooks(PeepEventsHook peepEventsHook, cs2::CViewRender** viewRender, cs2::CCSGOInput** csgoInput, cs2::CCSGOInput::CreateMove* expectedCreateMove, const VmtLengthCalculator& clientVmtLengthCalculator) noexcept
         : clientVmtLengthCalculator{clientVmtLengthCalculator}
         , peepEventsHook{peepEventsHook}
         , viewRenderHook{viewRender, clientVmtLengthCalculator}
