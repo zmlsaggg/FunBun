@@ -93,7 +93,9 @@ private:
             || !(roll >= -50.0f && roll <= 50.0f))
             return;
 
-        const auto speed = std::clamp(configVariables->getVariableValue<spinbot_vars::Speed>(), 1.0f, 45.0f);
+        constexpr float speeds[]{3.0f, 7.0f, 12.0f, 20.0f, 30.0f};
+        const auto speedIndex = std::clamp(configVariables->getVariableValue<spinbot_vars::Speed>(), 0, 4);
+        const auto speed = speeds[speedIndex];
         const auto mode = configVariables->getVariableValue<spinbot_vars::Mode>();
         float nextYaw = currentYaw;
         if (mode == 1) {
