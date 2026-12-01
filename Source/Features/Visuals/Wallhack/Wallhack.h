@@ -1,6 +1,8 @@
 #pragma once
 
+#include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstddef>
 
 #include <CS2/Classes/Vector.h>
@@ -24,67 +26,67 @@ public:
 
     void drawForPlayer(auto&& playerPawn) const noexcept
     {
-        const auto index = skeletonIndexOf(playerPawn);
+        const auto index = playerIndexOf(playerPawn);
         if (index >= WallhackState::kMaxPlayers)
             return;
 
-        auto& skeleton = state().skeletons[index];
-        skeleton.active = true;
+        auto& player = state().players[index];
+        player.active = true;
         if (!enabled() || !shouldDraw(playerPawn)) {
-            hideSkeleton(skeleton);
+            hideBox(player);
             return;
         }
 
-        const auto absOrigin = playerPawn.absOrigin();
-        if (!absOrigin.hasValue()) {
-            hideSkeleton(skeleton);
-            return;
-        }
-
-        if (!hookContext.template make<WorldToClipSpaceConverter>().toClipSpace(absOrigin.value()).onScreen()) {
-            hideSkeleton(skeleton);
+        const auto origin = playerPawn.absOrigin();
+        if (!origin.hasValue()) {
+            hideBox(player);
             return;
         }
 
         if (showInfo())
-            drawInfoPanel(playerPawn, absOrigin.value());
+            drawInfoPanel(playerPawn, origin.value());
 
-        if (showSkeleton())
-            drawSkeleton(playerPawn, absOrigin.value(), skeleton);
+        if (showBoxes())
+            drawBox(playerPawn, origin.value(), player);
         else
-            hideSkeleton(skeleton);
+            hideBox(player);
     }
 
     void beginFrame() const noexcept
     {
-        for (auto& skeleton : state().skeletons)
-            skeleton.active = false;
+        for (auto& player : state().players)
+            player.active = false;
     }
 
     void endFrame() const noexcept
     {
-        for (auto& skeleton : state().skeletons) {
-            if (!skeleton.active)
-                hideSkeleton(skeleton);
+        for (auto& player : state().players) {
+            if (!player.active)
+                hideBox(player);
         }
     }
 
     void onUnload() const noexcept
     {
-        for (auto& skeleton : state().skeletons) {
-            for (auto& handle : skeleton.jointHandles) {
-                hookContext.template make<PanoramaUiEngine>().deletePanelByHandle(handle);
-                handle = {};
-            }
-            skeleton.active = false;
+        for (auto& player : state().players) {
+            hookContext.template make<PanoramaUiEngine>().deletePanelByHandle(player.boxHandle);
+            player.boxHandle = {};
+            player.active = false;
         }
     }
 
 private:
+    // These are conservative CS2 standing-player collision extents. They are
+    // deliberately isolated here until collision-property offsets can be
+    // resolved through the runtime schema on both supported platforms.
+    static constexpr float kHalfWidth = 16.0f;
+    static constexpr float kHalfDepth = 16.0f;
+    static constexpr float kStandingHeight = 72.0f;
+
     [[nodiscard]] bool enabled() const noexcept { return GET_CONFIG_VAR(wallhack_vars::Enabled); }
     [[nodiscard]] bool showEnemies() const noexcept { return GET_CONFIG_VAR(wallhack_vars::ShowEnemies); }
     [[nodiscard]] bool showTeammates() const noexcept { return GET_CONFIG_VAR(wallhack_vars::ShowTeammates); }
-    [[nodiscard]] bool showSkeleton() const noexcept { return GET_CONFIG_VAR(wallhack_vars::ShowSkeleton); }
+    [[nodiscard]] bool showBoxes() const noexcept { return GET_CONFIG_VAR(wallhack_vars::ShowBoxes); }
     [[nodiscard]] bool showInfo() const noexcept { return GET_CONFIG_VAR(wallhack_vars::ShowInfo); }
 
     [[nodiscard]] bool shouldDraw(auto&& playerPawn) const noexcept
@@ -105,70 +107,84 @@ private:
         panel.updatePosition(position);
     }
 
-    void drawSkeleton(auto&& playerPawn, const cs2::Vector& origin, auto& skeleton) const noexcept
+    void drawBox(auto&& playerPawn, const cs2::Vector& origin, auto& player) const noexcept
     {
-        skeleton.active = true;
-
-        static constexpr float kOffsets[WallhackState::kJoints]{
-            64.0f, 56.0f, 48.0f, 38.0f, 28.0f, 18.0f, 10.0f, 0.0f, -20.0f, -44.0f
+        const auto height = kStandingHeight;
+        const std::array<cs2::Vector, 8> corners{
+            origin + cs2::Vector{-kHalfWidth, -kHalfDepth, 0.0f},
+            origin + cs2::Vector{ kHalfWidth, -kHalfDepth, 0.0f},
+            origin + cs2::Vector{-kHalfWidth,  kHalfDepth, 0.0f},
+            origin + cs2::Vector{ kHalfWidth,  kHalfDepth, 0.0f},
+            origin + cs2::Vector{-kHalfWidth, -kHalfDepth, height},
+            origin + cs2::Vector{ kHalfWidth, -kHalfDepth, height},
+            origin + cs2::Vector{-kHalfWidth,  kHalfDepth, height},
+            origin + cs2::Vector{ kHalfWidth,  kHalfDepth, height}
         };
 
-        for (std::size_t joint = 0; joint < WallhackState::kJoints; ++joint) {
-            const auto point = origin + cs2::Vector{0.0f, 0.0f, kOffsets[joint]};
-            const auto clip = hookContext.template make<WorldToClipSpaceConverter>().toClipSpace(point);
+        auto&& converter = hookContext.template make<WorldToClipSpaceConverter>();
+        auto minX = 1.0f;
+        auto minY = 1.0f;
+        auto maxX = -1.0f;
+        auto maxY = -1.0f;
+
+        for (const auto& corner : corners) {
+            const auto clip = converter.toClipSpace(corner);
             if (!clip.onScreen()) {
-                hideJointPanel(skeleton, joint);
-                continue;
+                hideBox(player);
+                return;
             }
 
-            auto&& panel = jointPanel(skeleton, joint);
-            if (!panel)
-                continue;
-
-            const auto distance = distanceTo(origin);
-            const auto size = distance > 0.0f ? (2600.0f / distance) : 4.0f;
-
-            panel.setVisible(true);
-            panel.setWidth(cs2::CUILength{size, cs2::CUILength::k_EUILengthLength});
-            panel.setHeight(cs2::CUILength{size, cs2::CUILength::k_EUILengthLength});
-            panel.setPosition(cs2::CUILength::percent(50.0f), cs2::CUILength::percent(50.0f));
-            panel.setBackgroundColor(playerPawn.isEnemy().value_or(true)
-                ? cs2::Color{255, 80, 80, 220}
-                : cs2::Color{120, 200, 255, 220});
-            positionPanel(panel, clip);
+            const auto ndc = clip.toNormalizedDeviceCoordinates();
+            if (!std::isfinite(ndc.getX()) || !std::isfinite(ndc.getY())) {
+                hideBox(player);
+                return;
+            }
+            minX = std::min(minX, ndc.getX());
+            minY = std::min(minY, ndc.getY());
+            maxX = std::max(maxX, ndc.getX());
+            maxY = std::max(maxY, ndc.getY());
         }
-    }
 
-    void hideSkeleton(auto& skeleton) const noexcept
-    {
-        for (std::size_t joint = 0; joint < WallhackState::kJoints; ++joint)
-            hideJointPanel(skeleton, joint);
-        skeleton.active = false;
-    }
+        const auto width = (maxX - minX) * 50.0f;
+        const auto heightPercent = (maxY - minY) * 50.0f;
+        if (width < 0.1f || heightPercent < 0.1f || width > 100.0f || heightPercent > 100.0f) {
+            hideBox(player);
+            return;
+        }
 
-    void hideJointPanel(auto& skeleton, std::size_t joint) const noexcept
-    {
-        auto& handle = skeleton.jointHandles[joint];
-        if (!handle.isValid())
+        auto&& panel = boxPanel(player);
+        if (!panel)
             return;
 
-        auto&& panel = hookContext.template make<PanelHandle>(handle).get();
+        panel.setVisible(true);
+        panel.setWidth(cs2::CUILength::percent(width));
+        panel.setHeight(cs2::CUILength::percent(heightPercent));
+        panel.setPosition(cs2::CUILength::percent(50.0f), cs2::CUILength::percent(50.0f));
+        panel.setBackgroundColor(cs2::Color{0, 0, 0, 0});
+        panel.setBorder(cs2::CUILength::pixels(1.0f), playerPawn.isEnemy().value_or(true)
+            ? cs2::Color{255, 80, 80, 230}
+            : cs2::Color{120, 200, 255, 230});
+
+        const auto centerX = (minX + maxX) * 0.5f;
+        const auto centerY = (minY + maxY) * 0.5f;
+        PanoramaTransformations{
+            hookContext.panoramaTransformFactory().scale(1.0f),
+            hookContext.panoramaTransformFactory().translate(centerX, -centerY)
+        }.applyTo(panel);
+    }
+
+    void hideBox(auto& player) const noexcept
+    {
+        if (!player.boxHandle.isValid())
+            return;
+        auto&& panel = hookContext.template make<PanelHandle>(player.boxHandle).get();
         if (panel)
             panel.setVisible(false);
     }
 
-    void positionPanel(auto&& panel, const auto& clip) const noexcept
+    [[nodiscard]] auto boxPanel(auto& player) const noexcept
     {
-        const auto ndc = clip.toNormalizedDeviceCoordinates();
-        PanoramaTransformations{
-            hookContext.panoramaTransformFactory().scale(1.0f),
-            hookContext.panoramaTransformFactory().translate(ndc.getX(), ndc.getY())
-        }.applyTo(panel);
-    }
-
-    [[nodiscard]] auto jointPanel(auto& skeleton, std::size_t joint) const noexcept
-    {
-        auto&& handle = hookContext.template make<PanelHandle>(skeleton.jointHandles[joint]);
+        auto&& handle = hookContext.template make<PanelHandle>(player.boxHandle);
         return handle.getOrInit([this] {
             auto&& reticle = hookContext.hud().getHudReticle();
             if (!reticle)
@@ -181,20 +197,12 @@ private:
         });
     }
 
-    [[nodiscard]] std::size_t skeletonIndexOf(auto&& playerPawn) const noexcept
+    [[nodiscard]] std::size_t playerIndexOf(auto&& playerPawn) const noexcept
     {
         const auto entityIndex = playerPawn.baseEntity().handle().index();
         if (!entityIndex.isValid())
             return WallhackState::kMaxPlayers;
         return static_cast<std::size_t>(entityIndex.value) % WallhackState::kMaxPlayers;
-    }
-
-    [[nodiscard]] float distanceTo(const cs2::Vector& position) const noexcept
-    {
-        auto&& local = hookContext.activeLocalPlayerPawn();
-        if (!local)
-            return 0.0f;
-        return cs2::Vector::distance(local.absOrigin().valueOr(cs2::Vector{}), position);
     }
 
     [[nodiscard]] auto& state() const noexcept
