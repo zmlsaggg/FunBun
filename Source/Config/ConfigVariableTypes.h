@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Features/Combat/Fly/FlyConfigVariables.h>
+#include <Features/Combat/Spinbot/SpinbotConfigVariables.h>
 #include <Features/Combat/SniperRifles/NoScopeInaccuracyVis/NoScopeInaccuracyVisConfigVariables.h>
 #include <Features/Hud/BombPlantAlert/BombPlantAlertConfigVariables.h>
 #include <Features/Hud/BombTimer/BombTimerConfigVariables.h>
@@ -103,6 +104,9 @@ using ConfigVariableTypes = TypeList<
     fly_vars::Enabled,
     fly_vars::SpeedMultiplier,
     fly_vars::FlyKey,
+    spinbot_vars::Enabled,
+    spinbot_vars::Mode,
+    spinbot_vars::Speed,
     wallhack_vars::Enabled,
     wallhack_vars::ShowEnemies,
     wallhack_vars::ShowTeammates,

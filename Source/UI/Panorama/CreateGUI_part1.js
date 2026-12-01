@@ -247,6 +247,13 @@ $.Osiris = (function () {
     });
 
     $.CreatePanel('Label', sniperRiflesTabButton, '', { text: "Sniper rifles", style: "color: #f4d7ed;" });
+
+    var spinbotTabButton = $.CreatePanel('RadioButton', centerContainer, 'spinbot_button', {
+      group: "CombatNavBar",
+      class: "content-navbar__tabs__btn",
+      onactivate: "$.Osiris.navigateToSubTab('combat', 'spinbot');"
+    });
+    $.CreatePanel('Label', spinbotTabButton, '', { text: "Spinbot", style: "color: #f4d7ed;" });
   };
 
   // Decorative sunset scene: built from Panorama panels so it ships with the menu

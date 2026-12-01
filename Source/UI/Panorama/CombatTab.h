@@ -2,6 +2,8 @@
 
 #include <GameClient/Panorama/PanoramaDropDown.h>
 #include <Features/Combat/Fly/FlyConfigVariables.h>
+#include <Features/Combat/Spinbot/SpinbotConfigVariables.h>
+#include "SpinbotDropdownSelectionChangeHandler.h"
 #include "FlyDropdownSelectionChangeHandler.h"
 #include <EntryPoints/GuiEntryPoints.h>
 #include <Platform/Macros/FunctionAttributes.h>
@@ -21,6 +23,9 @@ public:
         initDropDown<OnOffDropdownSelectionChangeHandler<HookContext, fly_vars::Enabled>>(guiPanel, "fly_enabled");
         initDropDown<FlyDropdownSelectionChangeHandler<HookContext, fly_vars::SpeedMultiplier, false>>(guiPanel, "fly_speed_multiplier");
         initDropDown<FlyDropdownSelectionChangeHandler<HookContext, fly_vars::FlyKey, true>>(guiPanel, "fly_key");
+        initDropDown<OnOffDropdownSelectionChangeHandler<HookContext, spinbot_vars::Enabled>>(guiPanel, "spinbot_enabled");
+        initDropDown<SpinbotDropdownSelectionChangeHandler<HookContext, spinbot_vars::Mode>>(guiPanel, "spinbot_mode");
+        initDropDown<SpinbotDropdownSelectionChangeHandler<HookContext, spinbot_vars::Speed>>(guiPanel, "spinbot_speed");
     }
 
     void updateFromConfig(auto&& mainMenu) const noexcept
@@ -29,6 +34,9 @@ public:
         setDropDownSelectedIndex(mainMenu, "fly_enabled", !GET_CONFIG_VAR(fly_vars::Enabled));
         setDropDownSelectedIndex(mainMenu, "fly_speed_multiplier", flySpeedMultiplierIndex(GET_CONFIG_VAR(fly_vars::SpeedMultiplier)));
         setDropDownSelectedIndex(mainMenu, "fly_key", GET_CONFIG_VAR(fly_vars::FlyKey));
+        setDropDownSelectedIndex(mainMenu, "spinbot_enabled", !GET_CONFIG_VAR(spinbot_vars::Enabled));
+        setDropDownSelectedIndex(mainMenu, "spinbot_mode", GET_CONFIG_VAR(spinbot_vars::Mode));
+        setDropDownSelectedIndex(mainMenu, "spinbot_speed", GET_CONFIG_VAR(spinbot_vars::Speed));
     }
 
 private:
