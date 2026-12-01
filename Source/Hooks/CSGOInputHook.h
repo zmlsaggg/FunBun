@@ -9,9 +9,9 @@
 
 class CSGOInputHook {
 public:
-    CSGOInputHook(cs2::CCSGOInput* input, cs2::CCSGOInput::CreateMove* expectedCreateMove,
+    CSGOInputHook(cs2::CCSGOInput** inputPointer, cs2::CCSGOInput::CreateMove* expectedCreateMove,
         const VmtLengthCalculator& vmtLengthCalculator) noexcept
-        : input{input}
+        : inputPointer{inputPointer}
         , expectedCreateMove{expectedCreateMove}
         , vmtLengthCalculator{vmtLengthCalculator}
     {
@@ -24,38 +24,49 @@ public:
 
     [[nodiscard]] bool isInstalled() const noexcept
     {
-        return hook.wasEverInstalled() && input
-            && hook.isInstalled(*reinterpret_cast<std::uintptr_t**>(input));
+        if (!hook.wasEverInstalled() || !inputPointer || !*inputPointer)
+            return false;
+
+        auto** objectVmt = reinterpret_cast<std::uintptr_t**>(*inputPointer);
+        return hook.isInstalled(*objectVmt);
     }
 
     [[nodiscard]] bool install() noexcept
     {
-        if (!input || !expectedCreateMove || hook.wasEverInstalled())
+        if (!inputPointer || !*inputPointer || !expectedCreateMove || hook.wasEverInstalled())
             return false;
 
-        auto** objectVmt = reinterpret_cast<std::uintptr_t**>(input);
+        auto** objectVmt = reinterpret_cast<std::uintptr_t**>(*inputPointer);
         if (!objectVmt || !*objectVmt)
             return false;
 
-        const auto length = vmtLengthCalculator(*objectVmt);
-        if (static_cast<std::size_t>(length) <= cs2::CCSGOInput::kCreateMoveVtableSlot)
+        const auto length = static_cast<std::size_t>(vmtLengthCalculator(*objectVmt));
+        if (length == 0)
             return false;
 
-        // Fail closed: the live object's vtable entry must match the independently
-        // resolved CreateMove function signature for this client.dll build.
+        // Do not assume a hard-coded vtable index. Locate the exact current-build
+        // CreateMove function in this live object's vtable and refuse otherwise.
         const auto expectedAddress = reinterpret_cast<std::uintptr_t>(expectedCreateMove);
-        if ((*objectVmt)[cs2::CCSGOInput::kCreateMoveVtableSlot] != expectedAddress)
+        std::size_t slot = length;
+        for (std::size_t i = 0; i < length; ++i) {
+            if ((*objectVmt)[i] == expectedAddress) {
+                slot = i;
+                break;
+            }
+        }
+        if (slot == length)
             return false;
 
         if (!hook.install(vmtLengthCalculator, *objectVmt))
             return false;
 
-        originalCreateMove = hook.hook(cs2::CCSGOInput::kCreateMoveVtableSlot, &onCreateMove);
+        originalCreateMove = hook.hook(slot, &onCreateMove);
         if (!originalCreateMove) {
             hook.uninstall(*objectVmt);
             return false;
         }
 
+        createMoveSlot = slot;
         activeInstance = this;
         return true;
     }
@@ -65,29 +76,31 @@ public:
         if (activeInstance == this)
             activeInstance = nullptr;
 
-        if (input && hook.wasEverInstalled())
-            hook.uninstall(*reinterpret_cast<std::uintptr_t**>(input));
+        if (inputPointer && *inputPointer && hook.wasEverInstalled()) {
+            auto** objectVmt = reinterpret_cast<std::uintptr_t**>(*inputPointer);
+            hook.uninstall(*objectVmt);
+        }
 
         originalCreateMove = nullptr;
     }
 
 private:
-    static bool onCreateMove(cs2::CCSGOInput* thisptr, int slot, cs2::CUserCmd* cmd) noexcept
+    static void onCreateMove(cs2::CCSGOInput* thisptr, int slot, char commandType) noexcept
     {
         const auto instance = activeInstance;
         if (!instance || !instance->originalCreateMove)
-            return false;
+            return;
 
-        // Probe stage only: preserve the engine's original command untouched.
-        // Fly is intentionally NOT called until this hook is verified in-game.
-        return instance->originalCreateMove(thisptr, slot, cmd);
+        // Probe stage only: forward the engine call unchanged. Fly stays detached.
+        instance->originalCreateMove(thisptr, slot, commandType);
     }
 
     inline static CSGOInputHook* activeInstance{nullptr};
 
-    cs2::CCSGOInput* input{};
+    cs2::CCSGOInput** inputPointer{};
     cs2::CCSGOInput::CreateMove* expectedCreateMove{};
     VmtLengthCalculator vmtLengthCalculator;
     VmtSwapper hook;
     cs2::CCSGOInput::CreateMove* originalCreateMove{nullptr};
+    std::size_t createMoveSlot{};
 };
