@@ -68,14 +68,7 @@ public:
             return false;
         }
 
-        const auto hookedOriginal = hook.hook(slot, &onCreateMove);
-        if (!hookedOriginal) {
-            hook.uninstall(*objectVmt);
-            activeInstance = nullptr;
-            originalCreateMove = nullptr;
-            return false;
-        }
-
+        (void)hook.hook(slot, &onCreateMove);
         createMoveSlot = slot;
         return true;
     }
