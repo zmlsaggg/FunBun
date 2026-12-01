@@ -110,7 +110,7 @@ private:
 
     void drawBox(auto&& playerPawn, const cs2::Vector& origin, auto& player) const noexcept
     {
-        const auto height = playerPawn.isCrouched().value_or(false) ? kCrouchedHeight : kStandingHeight;
+        const auto height = kStandingHeight;
         const std::array<cs2::Vector, 8> corners{
             origin + cs2::Vector{-kHalfWidth, -kHalfDepth, 0.0f},
             origin + cs2::Vector{ kHalfWidth, -kHalfDepth, 0.0f},
@@ -170,9 +170,7 @@ private:
         const auto centerY = (minY + maxY) * 0.5f;
         PanoramaTransformations{
             hookContext.panoramaTransformFactory().scale(1.0f),
-            hookContext.panoramaTransformFactory().translate(
-                cs2::CUILength::percent(centerX * 50.0f),
-                cs2::CUILength::percent(-centerY * 50.0f))
+            hookContext.panoramaTransformFactory().translate(centerX, -centerY)
         }.applyTo(panel);
     }
 
