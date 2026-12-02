@@ -88,13 +88,6 @@ public:
     }
 
 private:
-    // These are conservative CS2 standing-player collision extents. They are
-    // deliberately isolated here until collision-property offsets can be
-    // resolved through the runtime schema on both supported platforms.
-    static constexpr float kHalfWidth = 16.0f;
-    static constexpr float kHalfDepth = 16.0f;
-    static constexpr float kStandingHeight = 72.0f;
-
     [[nodiscard]] bool enabled() const noexcept { return GET_CONFIG_VAR(wallhack_vars::Enabled); }
     [[nodiscard]] bool showEnemies() const noexcept { return GET_CONFIG_VAR(wallhack_vars::ShowEnemies); }
     [[nodiscard]] bool showTeammates() const noexcept { return GET_CONFIG_VAR(wallhack_vars::ShowTeammates); }
@@ -122,16 +115,20 @@ private:
 
     void drawBox(auto&& playerPawn, const cs2::Vector& origin, auto& player) const noexcept
     {
-        const auto height = kStandingHeight;
+        const auto collisionBounds = playerPawn.collisionBounds();
+        // Keep a conservative fallback for builds where the schema lookup is
+        // unavailable; otherwise use the exact current collision hull.
+        const auto mins = collisionBounds ? collisionBounds->mins : cs2::Vector{-16.0f, -16.0f, 0.0f};
+        const auto maxs = collisionBounds ? collisionBounds->maxs : cs2::Vector{16.0f, 16.0f, 72.0f};
         const std::array<cs2::Vector, 8> corners{
-            origin + cs2::Vector{-kHalfWidth, -kHalfDepth, 0.0f},
-            origin + cs2::Vector{ kHalfWidth, -kHalfDepth, 0.0f},
-            origin + cs2::Vector{-kHalfWidth,  kHalfDepth, 0.0f},
-            origin + cs2::Vector{ kHalfWidth,  kHalfDepth, 0.0f},
-            origin + cs2::Vector{-kHalfWidth, -kHalfDepth, height},
-            origin + cs2::Vector{ kHalfWidth, -kHalfDepth, height},
-            origin + cs2::Vector{-kHalfWidth,  kHalfDepth, height},
-            origin + cs2::Vector{ kHalfWidth,  kHalfDepth, height}
+            origin + cs2::Vector{mins.x, mins.y, mins.z},
+            origin + cs2::Vector{maxs.x, mins.y, mins.z},
+            origin + cs2::Vector{mins.x, maxs.y, mins.z},
+            origin + cs2::Vector{maxs.x, maxs.y, mins.z},
+            origin + cs2::Vector{mins.x, mins.y, maxs.z},
+            origin + cs2::Vector{maxs.x, mins.y, maxs.z},
+            origin + cs2::Vector{mins.x, maxs.y, maxs.z},
+            origin + cs2::Vector{maxs.x, maxs.y, maxs.z}
         };
 
         auto&& converter = hookContext.template make<WorldToClipSpaceConverter>();
