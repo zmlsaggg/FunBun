@@ -15,6 +15,7 @@
 #include <GameClient/Entities/PlayerPawn.h>
 #include <GameClient/Entities/PreviewPlayer.h>
 #include <Features/Combat/Fly/Fly.h>
+#include <Features/Combat/Triggerbot/Triggerbot.h>
 #include <Features/Combat/SniperRifles/NoScopeInaccuracyVis/NoScopeInaccuracyVis.h>
 #include <Features/Hud/DefusingAlert/DefusingAlert.h>
 #include <Features/Hud/KillfeedPreserver/KillfeedPreserver.h>
@@ -96,9 +97,9 @@ public:
         if (!localPawn || !localPawn.isAlive().value_or(false))
             return;
 
-        // The live command pointer is now available at the correct game-thread
-        // point. Keep mutation disabled until its current-build layout is checked.
-        (void)localPawn.entityIndexUnderCrosshair();
+        // Triggerbot validates the crosshair target and mutates only the live
+        // command's held/changed attack-button state.
+        hookContext.template make<Triggerbot>().run(userCmd);
     }
 
     [[nodiscard]] FreeMemoryRegionList& freeRegionList() noexcept

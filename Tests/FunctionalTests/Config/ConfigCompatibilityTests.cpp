@@ -179,6 +179,7 @@ protected:
         get<spinbot_vars::Enabled>() = false;
         get<spinbot_vars::Mode>() = 0;
         get<spinbot_vars::Speed>() = 2;
+        get<spinbot_vars::PitchMode>() = 0;
         get<wallhack_vars::Enabled>() = false;
         get<wallhack_vars::ShowEnemies>() = true;
         get<wallhack_vars::ShowTeammates>() = true;
