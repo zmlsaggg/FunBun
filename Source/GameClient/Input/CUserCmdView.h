@@ -171,6 +171,10 @@ private:
         if (!isPlausibleObject(userCmd))
             return false;
 
+        void* commandVtable{};
+        if (!readPointer(userCmd, 0, commandVtable) || !isPlausibleAddress(commandVtable))
+            return false;
+
         std::int64_t commandNumber{};
         if (!readAt(userCmd, kCommandNumberOffset, commandNumber)
             || commandNumber < 0 || commandNumber > 1000000000)
