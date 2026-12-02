@@ -124,6 +124,40 @@ public:
         return entityIndex;
     }
 
+    struct CollisionBounds {
+        cs2::Vector mins{};
+        cs2::Vector maxs{};
+    };
+
+    // Resolve collision bounds from the live client schema. This naturally
+    // follows standing/crouched hull changes instead of assuming a fixed box.
+    [[nodiscard]] std::optional<CollisionBounds> collisionBounds() const noexcept
+    {
+        if (!playerPawn)
+            return std::nullopt;
+
+        const auto collisionOffset = hookContext.schemaSystem().fieldOffset("C_BaseEntity", "m_pCollision");
+        const auto minsOffset = hookContext.schemaSystem().fieldOffset("CCollisionProperty", "m_vecMins");
+        const auto maxsOffset = hookContext.schemaSystem().fieldOffset("CCollisionProperty", "m_vecMaxs");
+        if (!collisionOffset || !minsOffset || !maxsOffset
+            || *collisionOffset < 0 || *minsOffset < 0 || *maxsOffset < 0
+            || *collisionOffset > 0x100000 || *minsOffset > 0x100000 || *maxsOffset > 0x100000)
+            return std::nullopt;
+
+        void* collision{};
+        std::memcpy(&collision, reinterpret_cast<const std::byte*>(playerPawn) + *collisionOffset, sizeof(collision));
+        const auto address = reinterpret_cast<std::uintptr_t>(collision);
+        if (address < 0x10000 || address % alignof(void*) != 0)
+            return std::nullopt;
+
+        CollisionBounds bounds{};
+        std::memcpy(&bounds.mins, reinterpret_cast<const std::byte*>(collision) + *minsOffset, sizeof(bounds.mins));
+        std::memcpy(&bounds.maxs, reinterpret_cast<const std::byte*>(collision) + *maxsOffset, sizeof(bounds.maxs));
+        if (!isValidBounds(bounds))
+            return std::nullopt;
+        return bounds;
+    }
+
     [[nodiscard]] auto eyeAngles() const noexcept
     {
         return hookContext.patternSearchResults().template get<OffsetToEyeAngles>().of(playerPawn).toOptional();
@@ -210,6 +244,17 @@ public:
     }
 
 private:
+    [[nodiscard]] static bool isValidBounds(const CollisionBounds& bounds) noexcept
+    {
+        const auto valid = [](float value) noexcept {
+            return value == value && value >= -256.0f && value <= 256.0f;
+        };
+        return valid(bounds.mins.x) && valid(bounds.mins.y) && valid(bounds.mins.z)
+            && valid(bounds.maxs.x) && valid(bounds.maxs.y) && valid(bounds.maxs.z)
+            && bounds.mins.x < bounds.maxs.x && bounds.mins.y < bounds.maxs.y
+            && bounds.mins.z < bounds.maxs.z;
+    }
+
     [[nodiscard]] auto sceneObjectUpdaterHandle() const noexcept
     {
         return hookContext.patternSearchResults().template get<OffsetToPlayerPawnSceneObjectUpdaterHandle>().of(playerPawn).valueOr(nullptr);
