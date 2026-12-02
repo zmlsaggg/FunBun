@@ -246,7 +246,7 @@ private:
 
         void* lastEntry{};
         return readPointer(rep, kHistoryRepElementsOffset + static_cast<std::size_t>(size - 1) * sizeof(void*), lastEntry)
-            && isPlausibleObject(lastEntry);
+            && isPlausibleObject(lastEntry) && hasPlausibleVtable(lastEntry);
     }
 
     [[nodiscard]] static bool getHistoryRep(void* userCmd, std::int32_t& size, void*& rep) noexcept
