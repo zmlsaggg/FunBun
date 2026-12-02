@@ -136,7 +136,7 @@ public:
     // CModelState + 0x80. The model-state field itself is resolved by schema.
     [[nodiscard]] std::optional<const std::byte*> boneArray() const noexcept
     {
-#if !IS_WIN64
+#if !defined(_WIN64)
         // The Linux PlatformMemory implementation intentionally does not probe
         // process pages yet. Fail closed and keep the fallback ESP markers there.
         return std::nullopt;
