@@ -99,3 +99,50 @@ TEST(CUserCmdViewTest, RejectsNullOrInvalidCommand)
     EXPECT_FALSE(CUserCmdView::getViewAngles(nullptr, angles));
     EXPECT_FALSE(CUserCmdView::setViewAngles(nullptr, {0.0f, 0.0f, 0.0f}));
 }
+
+TEST(CUserCmdViewTest, SetsLegacyAndSerializedAttackButtonState)
+{
+    alignas(16) std::array<std::byte, 0x800> storage{};
+    auto* userCmd = storage.data() + 0x80;
+    auto* baseCommand = storage.data() + 0x200;
+    auto* buttonStateMessage = storage.data() + 0x300;
+
+    const auto write = [](void* object, std::size_t offset, const auto& value) {
+        std::memcpy(static_cast<std::byte*>(object) + offset, &value, sizeof(value));
+    };
+    const auto read = [](const void* object, std::size_t offset, auto& value) {
+        std::memcpy(&value, static_cast<const std::byte*>(object) + offset, sizeof(value));
+    };
+
+    constexpr std::uintptr_t fakeVtableAddress = 0x10000;
+    auto* fakeVtable = reinterpret_cast<void*>(fakeVtableAddress);
+    const std::int64_t commandNumber = 18;
+    void* basePointer = baseCommand;
+    void* buttonStatePointer = buttonStateMessage;
+    write(userCmd, 0x08, commandNumber);
+    write(userCmd, 0x40, basePointer);
+    write(baseCommand, 0x00, fakeVtable);
+    write(baseCommand, 0x38, buttonStatePointer);
+
+    ASSERT_TRUE(CUserCmdView::setAttack(userCmd));
+
+    std::uint64_t liveButtons{};
+    std::uint64_t liveChanged{};
+    std::uint64_t serializedButtons{};
+    std::uint64_t serializedChanged{};
+    std::uint32_t baseHasBits{};
+    std::uint32_t buttonHasBits{};
+    read(userCmd, 0x60, liveButtons);
+    read(userCmd, 0x68, liveChanged);
+    read(buttonStateMessage, 0x18, serializedButtons);
+    read(buttonStateMessage, 0x20, serializedChanged);
+    read(baseCommand, 0x10, baseHasBits);
+    read(buttonStateMessage, 0x10, buttonHasBits);
+
+    EXPECT_EQ(liveButtons & 1, 1);
+    EXPECT_EQ(liveChanged & 1, 1);
+    EXPECT_EQ(serializedButtons & 1, 1);
+    EXPECT_EQ(serializedChanged & 1, 1);
+    EXPECT_EQ(baseHasBits & 0x2, 0x2);
+    EXPECT_EQ(buttonHasBits & 0x3, 0x3);
+}
