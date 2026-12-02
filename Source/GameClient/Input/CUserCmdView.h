@@ -60,6 +60,7 @@ public:
             || !writeAt(buttonStateMessage, kButtonStateProtoChangedOffset, serializedChanged | kAttackButton))
             return false;
 
+        setBits(userCmd, kCsgoUserCmdHasBitsOffset, kCsgoUserCmdAttack1HistoryIndexHasBit);
         setBits(baseCommand, kProtoHasBitsOffset, kBaseButtonsHasBit);
         setBits(buttonStateMessage, kProtoHasBitsOffset, kButtonStateProtoHasBits);
         return true;
