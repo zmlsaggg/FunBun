@@ -22,7 +22,7 @@ public:
     {
     }
 
-    void run() const noexcept
+    void run(void* userCmd = nullptr) const noexcept
     {
         auto& flyState = state();
         if (!enabled()) {
@@ -70,6 +70,18 @@ public:
         }
 
         const auto targetVelocity = calculateTargetVelocity(eyeAngles.value());
+        if (userCmd) {
+            const auto& input = hookContext.inputState();
+            const auto forwardAxis = static_cast<float>(input.keyDown(sdl3::SDL_SCANCODE_W))
+                - static_cast<float>(input.keyDown(sdl3::SDL_SCANCODE_S));
+            const auto sideAxis = static_cast<float>(input.keyDown(sdl3::SDL_SCANCODE_D))
+                - static_cast<float>(input.keyDown(sdl3::SDL_SCANCODE_A));
+            const auto verticalAxis = static_cast<float>(input.keyDown(sdl3::SDL_SCANCODE_SPACE))
+                - static_cast<float>(input.keyDown(descendKey()));
+            // CS2's leftmove axis is positive to the player's left.
+            (void)CUserCmdView::setMovement(userCmd,
+                forwardAxis * speed(), -sideAxis * speed(), verticalAxis * verticalSpeed());
+        }
         flyState.velocity = lerpVelocity(*currentVelocity, targetVelocity, smoothing);
         flyState.active = true;
         playerPawn.setVelocity(flyState.velocity);
