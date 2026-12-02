@@ -37,6 +37,13 @@ private:
         configConversion.uint(u8"FlyKey", loadVariable<fly_vars::FlyKey>(), saveVariable<fly_vars::FlyKey>());
         configConversion.endObject();
 
+        configConversion.beginObject(u8"Spinbot");
+        configConversion.boolean(u8"Enabled", loadVariable<spinbot_vars::Enabled>(), saveVariable<spinbot_vars::Enabled>());
+        configConversion.uint(u8"Mode", loadVariable<spinbot_vars::Mode>(), saveVariable<spinbot_vars::Mode>());
+        configConversion.uint(u8"Speed", loadVariable<spinbot_vars::Speed>(), saveVariable<spinbot_vars::Speed>());
+        configConversion.uint(u8"PitchMode", loadVariable<spinbot_vars::PitchMode>(), saveVariable<spinbot_vars::PitchMode>());
+        configConversion.endObject();
+
         configConversion.beginObject(u8"NoScopeInaccuracyVis");
         configConversion.boolean(u8"Enabled", loadVariable<no_scope_inaccuracy_vis_vars::Enabled>(), saveVariable<no_scope_inaccuracy_vis_vars::Enabled>());
         configConversion.endObject();
