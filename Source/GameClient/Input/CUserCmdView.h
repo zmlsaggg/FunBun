@@ -229,7 +229,7 @@ private:
 
     [[nodiscard]] static bool validMovement(float value) noexcept
     {
-        return value >= -2000.0f && value <= 2000.0f;
+        return value >= -1.0f && value <= 1.0f;
     }
 
     [[nodiscard]] static bool validAngles(const ViewAngles& angles) noexcept
