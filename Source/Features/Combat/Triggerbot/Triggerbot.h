@@ -27,11 +27,11 @@ public:
         if (!targetIndex || *targetIndex <= 0)
             return;
 
-        const auto* targetEntity = hookContext.template make<EntitySystem>().getEntityFromIndex(*targetIndex);
+        auto* targetEntity = hookContext.template make<EntitySystem>().getEntityFromIndex(*targetIndex);
         if (!targetEntity)
             return;
 
-        const auto target = hookContext.template make<BaseEntity>(const_cast<cs2::C_BaseEntity*>(targetEntity))
+        const auto target = hookContext.template make<BaseEntity>(targetEntity)
             .template cast<PlayerPawn>();
         if (!target || !target.isAlive().value_or(false) || !target.isTTorCT())
             return;
