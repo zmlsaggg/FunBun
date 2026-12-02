@@ -107,6 +107,7 @@ using ConfigVariableTypes = TypeList<
     spinbot_vars::Enabled,
     spinbot_vars::Mode,
     spinbot_vars::Speed,
+    spinbot_vars::PitchMode,
     wallhack_vars::Enabled,
     wallhack_vars::ShowEnemies,
     wallhack_vars::ShowTeammates,
