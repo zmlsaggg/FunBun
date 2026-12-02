@@ -39,7 +39,6 @@ protected:
         get<DefusingAlertEnabled>() = true;
         get<KillfeedPreserverEnabled>() = true;
         get<PostRoundTimerEnabled>() = true;
-
         get<model_glow_vars::Enabled>() = true;
         get<model_glow_vars::GlowPlayers>() = true;
         get<model_glow_vars::GlowOnlyEnemies>() = true;
@@ -177,6 +176,9 @@ protected:
         get<fly_vars::Enabled>() = false;
         get<fly_vars::SpeedMultiplier>() = 1.0f;
         get<fly_vars::FlyKey>() = 0;
+        get<spinbot_vars::Enabled>() = false;
+        get<spinbot_vars::Mode>() = 0;
+        get<spinbot_vars::Speed>() = 2;
         get<wallhack_vars::Enabled>() = false;
         get<wallhack_vars::ShowEnemies>() = true;
         get<wallhack_vars::ShowTeammates>() = true;
