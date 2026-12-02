@@ -74,9 +74,11 @@ public:
         HookContext<GlobalContext> hookContext;
         hookContext.updateInputState();
 
-        // Fly writes velocity on the game-thread input tick, not from the render
-        // callback. Its own guards leave movement untouched when accessors fail.
-        hookContext.template make<Fly>().run();
+        // The command-aware path applies Fly after the engine has built the
+        // current CUserCmd. Retain the guarded velocity fallback only when the
+        // optional command hook could not be resolved on this game build.
+        if (!hookContext.hooks().csgoInputHook.hasUserCmdHook())
+            hookContext.template make<Fly>().run();
 
         const auto localPawn = hookContext.activeLocalPlayerPawn();
         if (!localPawn)
@@ -97,8 +99,9 @@ public:
         if (!localPawn || !localPawn.isAlive().value_or(false))
             return;
 
-        // Triggerbot validates the crosshair target and mutates only the live
-        // command's held/changed attack-button state.
+        // The command callback is the correct point for both movement protobuf
+        // fields and the attack button: the engine has already built this tick's command.
+        hookContext.template make<Fly>().run(userCmd);
         hookContext.template make<Triggerbot>().run(userCmd);
     }
 
