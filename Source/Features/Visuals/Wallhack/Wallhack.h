@@ -175,20 +175,14 @@ private:
         panel.setVisible(true);
         panel.setWidth(cs2::CUILength::percent(width));
         panel.setHeight(cs2::CUILength::percent(heightPercent));
-        panel.setPosition(cs2::CUILength::percent(50.0f), cs2::CUILength::percent(50.0f));
+        // Position is relative to the parent reticle. Do not translate from
+        // 50%: CSS/Panorama percentage transforms are relative to the element
+        // itself, which made small boxes drift toward the screen center.
+        panel.setPosition(cs2::CUILength::percent(minX), cs2::CUILength::percent(minY));
         panel.setBackgroundColor(cs2::Color{0, 0, 0, 0});
         panel.setBorder(cs2::CUILength::pixels(1.0f), playerPawn.isEnemy().value_or(true)
             ? cs2::Color{255, 80, 80, 230}
             : cs2::Color{120, 200, 255, 230});
-
-        const auto centerX = (minX + maxX) * 0.5f;
-        const auto centerY = (minY + maxY) * 0.5f;
-        PanoramaTransformations{
-            hookContext.panoramaTransformFactory().scale(1.0f),
-            hookContext.panoramaTransformFactory().translate(
-                cs2::CUILength::percent(centerX - 50.0f),
-                cs2::CUILength::percent(centerY - 50.0f))
-        }.applyTo(panel);
     }
 
     void drawSkeleton(auto&& playerPawn, const cs2::Vector& origin, auto& player) const noexcept
@@ -215,14 +209,12 @@ private:
             panel.setVisible(true);
             panel.setWidth(cs2::CUILength{size, cs2::CUILength::k_EUILengthLength});
             panel.setHeight(cs2::CUILength{size, cs2::CUILength::k_EUILengthLength});
-            panel.setPosition(cs2::CUILength::percent(50.0f), cs2::CUILength::percent(50.0f));
+            // Use the reticle's parent-relative screen position directly;
+            // translating by percentage on a 4px marker scales by 4px.
+            panel.setPosition(ndc.getX(), ndc.getY());
             panel.setBackgroundColor(playerPawn.isEnemy().value_or(true)
                 ? cs2::Color{255, 80, 80, 220}
                 : cs2::Color{120, 200, 255, 220});
-            PanoramaTransformations{
-                hookContext.panoramaTransformFactory().scale(1.0f),
-                hookContext.panoramaTransformFactory().translate(ndc.getX(), ndc.getY())
-            }.applyTo(panel);
         }
     }
 
