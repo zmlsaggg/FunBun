@@ -3,6 +3,7 @@
 #include <GameClient/Panorama/PanoramaDropDown.h>
 #include <Features/Combat/Fly/FlyConfigVariables.h>
 #include <Features/Combat/Spinbot/SpinbotConfigVariables.h>
+#include <Features/Combat/Triggerbot/TriggerbotConfigVariables.h>
 #include "SpinbotDropdownSelectionChangeHandler.h"
 #include "FlyDropdownSelectionChangeHandler.h"
 #include <EntryPoints/GuiEntryPoints.h>
@@ -24,8 +25,10 @@ public:
         initDropDown<FlyDropdownSelectionChangeHandler<HookContext, fly_vars::SpeedMultiplier, false>>(guiPanel, "fly_speed_multiplier");
         initDropDown<FlyDropdownSelectionChangeHandler<HookContext, fly_vars::FlyKey, true>>(guiPanel, "fly_key");
         initDropDown<OnOffDropdownSelectionChangeHandler<HookContext, spinbot_vars::Enabled>>(guiPanel, "spinbot_enabled");
+        initDropDown<OnOffDropdownSelectionChangeHandler<HookContext, triggerbot_vars::Enabled>>(guiPanel, "triggerbot_enabled");
         initDropDown<SpinbotDropdownSelectionChangeHandler<HookContext, spinbot_vars::Mode>>(guiPanel, "spinbot_mode");
         initDropDown<SpinbotDropdownSelectionChangeHandler<HookContext, spinbot_vars::Speed>>(guiPanel, "spinbot_speed");
+        initDropDown<SpinbotDropdownSelectionChangeHandler<HookContext, spinbot_vars::PitchMode>>(guiPanel, "spinbot_pitch_mode");
     }
 
     void updateFromConfig(auto&& mainMenu) const noexcept
@@ -35,8 +38,10 @@ public:
         setDropDownSelectedIndex(mainMenu, "fly_speed_multiplier", flySpeedMultiplierIndex(GET_CONFIG_VAR(fly_vars::SpeedMultiplier)));
         setDropDownSelectedIndex(mainMenu, "fly_key", GET_CONFIG_VAR(fly_vars::FlyKey));
         setDropDownSelectedIndex(mainMenu, "spinbot_enabled", !GET_CONFIG_VAR(spinbot_vars::Enabled));
+        setDropDownSelectedIndex(mainMenu, "triggerbot_enabled", !GET_CONFIG_VAR(triggerbot_vars::Enabled));
         setDropDownSelectedIndex(mainMenu, "spinbot_mode", GET_CONFIG_VAR(spinbot_vars::Mode));
         setDropDownSelectedIndex(mainMenu, "spinbot_speed", GET_CONFIG_VAR(spinbot_vars::Speed));
+        setDropDownSelectedIndex(mainMenu, "spinbot_pitch_mode", GET_CONFIG_VAR(spinbot_vars::PitchMode));
     }
 
 private:
