@@ -14,6 +14,7 @@
 #include <GameClient/Entities/BaseWeapon.h>
 #include <GameClient/Entities/PlayerPawn.h>
 #include <GameClient/Entities/PreviewPlayer.h>
+#include <Features/Combat/Fly/Fly.h>
 #include <Features/Combat/SniperRifles/NoScopeInaccuracyVis/NoScopeInaccuracyVis.h>
 #include <Features/Hud/DefusingAlert/DefusingAlert.h>
 #include <Features/Hud/KillfeedPreserver/KillfeedPreserver.h>
@@ -70,6 +71,12 @@ public:
             return;
 
         HookContext<GlobalContext> hookContext;
+        hookContext.updateInputState();
+
+        // Fly writes velocity on the game-thread input tick, not from the render
+        // callback. Its own guards leave movement untouched when accessors fail.
+        hookContext.template make<Fly>().run();
+
         const auto localPawn = hookContext.activeLocalPlayerPawn();
         if (!localPawn)
             return;
