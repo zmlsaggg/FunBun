@@ -46,6 +46,8 @@ private:
 
         configConversion.beginObject(u8"Triggerbot");
         configConversion.boolean(u8"Enabled", loadVariable<triggerbot_vars::Enabled>(), saveVariable<triggerbot_vars::Enabled>());
+        configConversion.uint(u8"DelayTicks", loadVariable<triggerbot_vars::DelayTicks>(), saveVariable<triggerbot_vars::DelayTicks>());
+        configConversion.boolean(u8"IgnoreTeammates", loadVariable<triggerbot_vars::IgnoreTeammates>(), saveVariable<triggerbot_vars::IgnoreTeammates>());
         configConversion.endObject();
 
         configConversion.beginObject(u8"NoScopeInaccuracyVis");
