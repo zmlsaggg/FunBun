@@ -50,6 +50,8 @@ public:
 
         setBits(baseCommand, kProtoHasBitsOffset, kBaseViewAnglesHasBit);
         setBits(userCmd, kCsgoUserCmdHasBitsOffset, kCsgoUserCmdBaseHasBit);
+        if (historyAngleCount != 0)
+            setBits(userCmd, kCsgoUserCmdHasBitsOffset, kCsgoUserCmdInputHistoryHasBit);
         for (std::size_t i = 0; i < historyAngleCount; ++i) {
             setBits(historyAngles[i].entry, kProtoHasBitsOffset, kHistoryViewAnglesHasBit);
             if (!writeAngles(historyAngles[i].angles, angles))
@@ -73,6 +75,7 @@ private:
     static constexpr std::size_t kHistoryRepElementsOffset = 0x08;
     static constexpr std::size_t kMaxHistoryEntries = 128;
     static constexpr std::uint32_t kCsgoUserCmdBaseHasBit = 0x01;
+    static constexpr std::uint32_t kCsgoUserCmdInputHistoryHasBit = 0x02;
     static constexpr std::uint32_t kBaseViewAnglesHasBit = 0x04;
     static constexpr std::uint32_t kHistoryViewAnglesHasBit = 0x01;
     static constexpr std::uint32_t kAllAngleComponentsHasBits = 0x07;
