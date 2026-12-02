@@ -254,6 +254,20 @@ $.Osiris = (function () {
       onactivate: "$.Osiris.navigateToSubTab('combat', 'fly');"
     });
     $.CreatePanel('Label', flyTabButton, '', { text: "Fly", style: "color: #f4d7ed;" });
+
+    var antiAimTabButton = $.CreatePanel('RadioButton', centerContainer, 'antiaim_button', {
+      group: "CombatNavBar",
+      class: "content-navbar__tabs__btn",
+      onactivate: "$.Osiris.navigateToSubTab('combat', 'antiaim');"
+    });
+    $.CreatePanel('Label', antiAimTabButton, '', { text: "Anti-Aim", style: "color: #f4d7ed;" });
+
+    var triggerbotTabButton = $.CreatePanel('RadioButton', centerContainer, 'triggerbot_button', {
+      group: "CombatNavBar",
+      class: "content-navbar__tabs__btn",
+      onactivate: "$.Osiris.navigateToSubTab('combat', 'triggerbot');"
+    });
+    $.CreatePanel('Label', triggerbotTabButton, '', { text: "Triggerbot", style: "color: #f4d7ed;" });
   };
 
   // Small animated firefly overlays restore the old animated ambience
@@ -599,6 +613,24 @@ u8R"(
   createDropDown(flySection, "Descend key", 'combat', 'fly_key', ['Left Shift', 'Left Ctrl', 'Left Alt']);
   $.CreatePanel('Label', flySection, 'FlyControlsHint', {
     text: "Movement: WASD · Up: Space · Down: selected key",
+    style: "color: #f4d7ed; margin: 8px 0px;"
+  });
+
+  var antiAimTab = createSubTab(combat, 'antiaim');
+  var antiAimSection = createSection(antiAimTab, 'Anti-Aim / Spinbot');
+  createOnOffDropDown(antiAimSection, "Enable Anti-Aim", 'combat', 'spinbot_enabled');
+  separator(antiAimSection);
+  createDropDown(antiAimSection, "Yaw mode", 'combat', 'spinbot_mode', ['Spin', 'Jitter', 'Static']);
+  separator(antiAimSection);
+  createDropDown(antiAimSection, "Yaw speed", 'combat', 'spinbot_speed', ['Slow', 'Medium', 'Fast', 'Very fast', 'Maximum']);
+  separator(antiAimSection);
+  createDropDown(antiAimSection, "Pitch mode", 'combat', 'spinbot_pitch_mode', ['Off', 'Down', 'Up', 'Level']);
+
+  var triggerbotTab = createSubTab(combat, 'triggerbot');
+  var triggerbotSection = createSection(triggerbotTab, 'Triggerbot');
+  createOnOffDropDown(triggerbotSection, "Enable Triggerbot", 'combat', 'triggerbot_enabled');
+  $.CreatePanel('Label', triggerbotSection, 'TriggerbotHint', {
+    text: "Automatically fires when the crosshair is over a valid enemy player.",
     style: "color: #f4d7ed; margin: 8px 0px;"
   });
 
