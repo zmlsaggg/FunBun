@@ -78,9 +78,9 @@ public:
                 - static_cast<float>(input.keyDown(sdl3::SDL_SCANCODE_A));
             const auto verticalAxis = static_cast<float>(input.keyDown(sdl3::SDL_SCANCODE_SPACE))
                 - static_cast<float>(input.keyDown(descendKey()));
-            // CS2's leftmove axis is positive to the player's left.
-            (void)CUserCmdView::setMovement(userCmd,
-                forwardAxis * speed(), -sideAxis * speed(), verticalAxis * verticalSpeed());
+            // CBaseUserCmdPB movement axes are normalized analog inputs.
+            // Actual world speed is handled by the engine's movement services.
+            (void)CUserCmdView::setMovement(userCmd, forwardAxis, -sideAxis, verticalAxis);
         }
         flyState.velocity = lerpVelocity(*currentVelocity, targetVelocity, smoothing);
         flyState.active = true;
