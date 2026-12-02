@@ -147,15 +147,18 @@ TEST(CUserCmdViewTest, SetsLegacyAndSerializedAttackButtonState)
     std::uint64_t liveChanged{};
     std::uint64_t serializedButtons{};
     std::uint64_t serializedChanged{};
+    std::uint32_t commandHasBits{};
     std::uint32_t baseHasBits{};
     std::uint32_t buttonHasBits{};
     std::int32_t attackHistoryIndex{};
+    read(userCmd, 0x20, commandHasBits);
     read(userCmd, 0x60, liveButtons);
     read(userCmd, 0x68, liveChanged);
     read(buttonStateMessage, 0x18, serializedButtons);
     read(buttonStateMessage, 0x20, serializedChanged);
     read(baseCommand, 0x10, baseHasBits);
     read(buttonStateMessage, 0x10, buttonHasBits);
+    read(userCmd, 0x4C, attackHistoryIndex);
 
     EXPECT_EQ(liveButtons & 1, 1);
     EXPECT_EQ(liveChanged & 1, 1);
