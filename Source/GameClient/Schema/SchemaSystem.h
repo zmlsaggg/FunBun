@@ -15,53 +15,65 @@ public:
     {
     }
 
-    // Resolves fields from the live client schema. The crosshair field is
-    // cached only after a successful runtime lookup; no build-specific
-    // fallback offset is used.
     [[nodiscard]] std::optional<std::int32_t> fieldOffset(const char* className, const char* fieldName) const noexcept
     {
         if (!className || !fieldName)
             return std::nullopt;
 
-        const bool isCrosshairEntityIndex =
-            std::strcmp(className, "C_CSPlayerPawnBase") == 0
-            && std::strcmp(fieldName, "m_iIDEntIndex") == 0;
+        const bool isCrosshairEntityIndex = isCrosshairField(className, fieldName);
         if (isCrosshairEntityIndex && crosshairEntityIndexOffset)
             return crosshairEntityIndexOffset;
 
+        auto* classInfo = findDeclaredClass(className);
+        if (!classInfo)
+            return std::nullopt;
+
+        const auto offset = findFieldOffset(classInfo, fieldName);
+        if (offset && isCrosshairEntityIndex)
+            crosshairEntityIndexOffset = offset;
+        return offset;
+    }
+
+private:
+    [[nodiscard]] static bool isCrosshairField(const char* className, const char* fieldName) noexcept
+    {
+        return std::strcmp(className, "C_CSPlayerPawnBase") == 0
+            && std::strcmp(fieldName, "m_iIDEntIndex") == 0;
+    }
+
+    [[nodiscard]] void* findDeclaredClass(const char* className) const noexcept
+    {
         using CreateInterface = void*(const char*, int*);
         auto createInterface = schemaSystemDll.getFunctionAddress("CreateInterface").as<CreateInterface*>();
         if (!createInterface)
-            return std::nullopt;
+            return nullptr;
 
         auto* schemaInterface = createInterface("SchemaSystem_001", nullptr);
         if (!isPlausibleObject(schemaInterface))
-            return std::nullopt;
+            return nullptr;
 
         auto** schemaVtable = *reinterpret_cast<void***>(schemaInterface);
         if (!isPlausibleObject(schemaVtable) || !isPlausibleAddress(schemaVtable[13]))
-            return std::nullopt;
+            return nullptr;
+
         using FindTypeScopeForModule = void*(void*, const char*, void*);
         auto findTypeScope = reinterpret_cast<FindTypeScopeForModule*>(schemaVtable[13]);
-        if (!findTypeScope)
-            return std::nullopt;
-
         auto* typeScope = findTypeScope(schemaInterface, cs2::CLIENT_DLL, nullptr);
         if (!isPlausibleObject(typeScope))
-            return std::nullopt;
+            return nullptr;
 
         auto** scopeVtable = *reinterpret_cast<void***>(typeScope);
         if (!isPlausibleObject(scopeVtable) || !isPlausibleAddress(scopeVtable[2]))
-            return std::nullopt;
+            return nullptr;
+
         using FindDeclaredClass = void*(void*, const char*);
-        auto findDeclaredClass = reinterpret_cast<FindDeclaredClass*>(scopeVtable[2]);
-        if (!findDeclaredClass)
-            return std::nullopt;
+        auto findClass = reinterpret_cast<FindDeclaredClass*>(scopeVtable[2]);
+        auto* classInfo = findClass(typeScope, className);
+        return isPlausibleObject(classInfo) ? classInfo : nullptr;
+    }
 
-        auto* classInfo = findDeclaredClass(typeScope, className);
-        if (!isPlausibleObject(classInfo))
-            return std::nullopt;
-
+    [[nodiscard]] static std::optional<std::int32_t> findFieldOffset(const void* classInfo, const char* fieldName) noexcept
+    {
         // Current Source 2 SchemaClassInfoData layout from the SDK:
         // field_count at 0x24, fields pointer at 0x30.
         std::int16_t fieldCount{};
@@ -75,40 +87,33 @@ public:
             return std::nullopt;
 
         for (std::int16_t i = 0; i < fieldCount; ++i) {
-            const auto* field = reinterpret_cast<const std::byte*>(fields) + static_cast<std::size_t>(i) * 0x20;
+            const auto* field = static_cast<const std::byte*>(fields) + static_cast<std::size_t>(i) * 0x20;
             const char* name{};
             std::memcpy(&name, field, sizeof(name));
-            if (!isPlausibleAddress(name))
-                continue;
-
-            bool matches = true;
-            bool terminated = false;
-            for (std::size_t character = 0; character < 128; ++character) {
-                if (name[character] == '\0') {
-                    terminated = true;
-                    matches = fieldName[character] == '\0';
-                    break;
-                }
-                if (fieldName[character] == '\0' || name[character] != fieldName[character]) {
-                    matches = false;
-                    break;
-                }
-            }
-            if (!matches || !terminated)
+            if (!isPlausibleAddress(name) || !fieldNameMatches(name, fieldName))
                 continue;
 
             std::int32_t offset{};
             std::memcpy(&offset, field + 0x10, sizeof(offset));
             if (offset < 0 || offset > 0x100000)
                 return std::nullopt;
-            if (isCrosshairEntityIndex)
-                crosshairEntityIndexOffset = offset;
             return offset;
         }
         return std::nullopt;
     }
 
-private:
+    [[nodiscard]] static bool fieldNameMatches(const char* candidate, const char* fieldName) noexcept
+    {
+        constexpr std::size_t kMaxFieldNameLength = 128;
+        const auto* terminator = static_cast<const char*>(std::memchr(candidate, '\0', kMaxFieldNameLength));
+        if (!terminator)
+            return false;
+        const auto candidateLength = static_cast<std::size_t>(terminator - candidate);
+        const auto requestedLength = std::strlen(fieldName);
+        return candidateLength == requestedLength
+            && std::memcmp(candidate, fieldName, candidateLength) == 0;
+    }
+
     [[nodiscard]] static bool isPlausibleAddress(const void* pointer) noexcept
     {
         return reinterpret_cast<std::uintptr_t>(pointer) >= 0x10000;
