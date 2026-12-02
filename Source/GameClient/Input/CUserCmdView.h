@@ -28,6 +28,37 @@ public:
         return readAngles(viewAngles, angles);
     }
 
+    [[nodiscard]] static bool setAttack(void* userCmd) noexcept
+    {
+        void* baseCommand{};
+        void* buttonStateMessage{};
+        if (!getBaseCommand(userCmd, baseCommand)
+            || !readPointer(baseCommand, kBaseButtonsOffset, buttonStateMessage)
+            || !isPlausibleObject(buttonStateMessage))
+            return false;
+
+        std::uint64_t liveButtons{};
+        std::uint64_t liveChanged{};
+        std::uint64_t serializedButtons{};
+        std::uint64_t serializedChanged{};
+        if (!readAt(userCmd, kButtonStateValueOffset, liveButtons)
+            || !readAt(userCmd, kButtonStateChangedOffset, liveChanged)
+            || !readAt(buttonStateMessage, kButtonStateProtoHeldOffset, serializedButtons)
+            || !readAt(buttonStateMessage, kButtonStateProtoChangedOffset, serializedChanged))
+            return false;
+
+        constexpr std::uint64_t kAttackButton = 1;
+        if (!writeAt(userCmd, kButtonStateValueOffset, liveButtons | kAttackButton)
+            || !writeAt(userCmd, kButtonStateChangedOffset, liveChanged | kAttackButton)
+            || !writeAt(buttonStateMessage, kButtonStateProtoHeldOffset, serializedButtons | kAttackButton)
+            || !writeAt(buttonStateMessage, kButtonStateProtoChangedOffset, serializedChanged | kAttackButton))
+            return false;
+
+        setBits(baseCommand, kProtoHasBitsOffset, kBaseButtonsHasBit);
+        setBits(buttonStateMessage, kProtoHasBitsOffset, kButtonStateProtoHasBits);
+        return true;
+    }
+
     [[nodiscard]] static bool setViewAngles(void* userCmd, const ViewAngles& angles) noexcept
     {
         if (!isPlausibleObject(userCmd) || !validAngles(angles))
@@ -68,6 +99,11 @@ private:
     static constexpr std::size_t kInputHistoryRepOffset = 0x38;
     static constexpr std::size_t kBaseCommandOffset = 0x40;
     static constexpr std::size_t kBaseViewAnglesOffset = 0x40;
+    static constexpr std::size_t kBaseButtonsOffset = 0x38;
+    static constexpr std::size_t kButtonStateValueOffset = 0x60;
+    static constexpr std::size_t kButtonStateChangedOffset = 0x68;
+    static constexpr std::size_t kButtonStateProtoHeldOffset = 0x18;
+    static constexpr std::size_t kButtonStateProtoChangedOffset = 0x20;
     static constexpr std::size_t kProtoHasBitsOffset = 0x10;
     static constexpr std::size_t kAngleHasBitsOffset = 0x10;
     static constexpr std::size_t kAngleValueOffset = 0x18;
@@ -77,6 +113,8 @@ private:
     static constexpr std::uint32_t kCsgoUserCmdBaseHasBit = 0x01;
     static constexpr std::uint32_t kCsgoUserCmdInputHistoryHasBit = 0x02;
     static constexpr std::uint32_t kBaseViewAnglesHasBit = 0x04;
+    static constexpr std::uint32_t kBaseButtonsHasBit = 0x02;
+    static constexpr std::uint32_t kButtonStateProtoHasBits = 0x03;
     static constexpr std::uint32_t kHistoryViewAnglesHasBit = 0x01;
     static constexpr std::uint32_t kAllAngleComponentsHasBits = 0x07;
 
