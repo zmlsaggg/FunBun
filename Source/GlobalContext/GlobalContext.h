@@ -62,6 +62,23 @@ public:
         globalContext.destroy();
     }
 
+    // Runs from the hooked game-thread CreateMove path. HookContext is scoped to
+    // this invocation and never retained by the hook or another thread.
+    static void onCreateMove(cs2::CCSGOInput*, int slot, char) noexcept
+    {
+        if (slot != 0 || !HookContext<GlobalContext>::isGlobalContextComplete())
+            return;
+
+        HookContext<GlobalContext> hookContext;
+        const auto localPawn = hookContext.activeLocalPlayerPawn();
+        if (!localPawn)
+            return;
+
+        // Warm the live-schema lookup and sample the crosshair entity index on
+        // the game thread. CUserCmd validation/mutation is a separate next step.
+        (void)localPawn.entityIndexUnderCrosshair();
+    }
+
     [[nodiscard]] FreeMemoryRegionList& freeRegionList() noexcept
     {
         return _freeRegionList;
@@ -86,7 +103,8 @@ public:
             partialContext.clientDLL,
             partialContext.panoramaDLL,
             MemoryPatterns{partialContext.patternFinders},
-            Tier0Dll{}
+            Tier0Dll{},
+            &GlobalContext::onCreateMove
         );
     }
 

@@ -15,12 +15,19 @@ public:
     {
     }
 
-    // Resolves a field from the live client schema. No build-specific field
-    // offsets are cached or used as fallback values.
+    // Resolves fields from the live client schema. The crosshair field is
+    // cached only after a successful runtime lookup; no build-specific
+    // fallback offset is used.
     [[nodiscard]] std::optional<std::int32_t> fieldOffset(const char* className, const char* fieldName) const noexcept
     {
         if (!className || !fieldName)
             return std::nullopt;
+
+        const bool isCrosshairEntityIndex =
+            std::strcmp(className, "C_CSPlayerPawnBase") == 0
+            && std::strcmp(fieldName, "m_iIDEntIndex") == 0;
+        if (isCrosshairEntityIndex && crosshairEntityIndexOffset)
+            return crosshairEntityIndexOffset;
 
         using CreateInterface = void*(const char*, int*);
         auto createInterface = schemaSystemDll.getFunctionAddress("CreateInterface").as<CreateInterface*>();
@@ -74,7 +81,6 @@ public:
             if (!isPlausibleAddress(name))
                 continue;
 
-            // Compare a bounded name without reading past its terminator.
             bool matches = true;
             bool terminated = false;
             for (std::size_t character = 0; character < 128; ++character) {
@@ -95,6 +101,8 @@ public:
             std::memcpy(&offset, field + 0x10, sizeof(offset));
             if (offset < 0 || offset > 0x100000)
                 return std::nullopt;
+            if (isCrosshairEntityIndex)
+                crosshairEntityIndexOffset = offset;
             return offset;
         }
         return std::nullopt;
@@ -113,4 +121,5 @@ private:
     }
 
     DynamicLibrary schemaSystemDll;
+    mutable std::optional<std::int32_t> crosshairEntityIndexOffset;
 };

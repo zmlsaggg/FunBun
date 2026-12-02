@@ -9,11 +9,16 @@
 #include <Vmt/VmtLengthCalculator.h>
 
 struct Hooks {
-    Hooks(PeepEventsHook peepEventsHook, cs2::CViewRender** viewRender, cs2::CCSGOInput** csgoInput, cs2::CCSGOInput::CreateMove* expectedCreateMove, CSGOInputHook::SetViewAngles* setViewAngles, CSGOInputHook::GetViewAngles* getViewAngles, ConfigVariables* configVariables, const VmtLengthCalculator& clientVmtLengthCalculator) noexcept
+    Hooks(PeepEventsHook peepEventsHook, cs2::CViewRender** viewRender, cs2::CCSGOInput** csgoInput,
+        cs2::CCSGOInput::CreateMove* expectedCreateMove, CSGOInputHook::SetViewAngles* setViewAngles,
+        CSGOInputHook::GetViewAngles* getViewAngles, ConfigVariables* configVariables,
+        CSGOInputCreateMoveCallback createMoveCallback,
+        const VmtLengthCalculator& clientVmtLengthCalculator) noexcept
         : clientVmtLengthCalculator{clientVmtLengthCalculator}
         , peepEventsHook{peepEventsHook}
         , viewRenderHook{viewRender, clientVmtLengthCalculator}
-        , csgoInputHook{csgoInput, expectedCreateMove, setViewAngles, getViewAngles, configVariables, clientVmtLengthCalculator}
+        , csgoInputHook{csgoInput, expectedCreateMove, setViewAngles, getViewAngles, configVariables,
+            createMoveCallback, clientVmtLengthCalculator}
     {
     }
 
