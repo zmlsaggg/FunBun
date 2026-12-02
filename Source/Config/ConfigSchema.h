@@ -41,6 +41,11 @@ private:
         configConversion.boolean(u8"Enabled", loadVariable<spinbot_vars::Enabled>(), saveVariable<spinbot_vars::Enabled>());
         configConversion.uint(u8"Mode", loadVariable<spinbot_vars::Mode>(), saveVariable<spinbot_vars::Mode>());
         configConversion.uint(u8"Speed", loadVariable<spinbot_vars::Speed>(), saveVariable<spinbot_vars::Speed>());
+        configConversion.uint(u8"PitchMode", loadVariable<spinbot_vars::PitchMode>(), saveVariable<spinbot_vars::PitchMode>());
+        configConversion.endObject();
+
+        configConversion.beginObject(u8"Triggerbot");
+        configConversion.boolean(u8"Enabled", loadVariable<triggerbot_vars::Enabled>(), saveVariable<triggerbot_vars::Enabled>());
         configConversion.endObject();
 
         configConversion.beginObject(u8"NoScopeInaccuracyVis");
