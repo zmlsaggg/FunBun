@@ -144,14 +144,14 @@ private:
             instance->applySpinbot(thisptr, slot);
     }
 
-    void applyCommandAntiAim(void* userCmd) noexcept
+    [[nodiscard]] bool applyCommandAntiAim(void* userCmd) noexcept
     {
         if (!configVariables || !configVariables->getVariableValue<spinbot_vars::Enabled>())
-            return;
+            return true;
 
         CUserCmdView::ViewAngles angles{};
         if (!CUserCmdView::getViewAngles(userCmd, angles))
-            return;
+            return false;
 
         constexpr float speeds[]{3.0f, 7.0f, 12.0f, 20.0f, 30.0f};
         const auto speedIndex = std::clamp(configVariables->getVariableValue<spinbot_vars::Speed>(), 0, 4);
@@ -180,7 +180,7 @@ private:
         }
 
         angles.yaw = normalizeYaw(angles.yaw);
-        (void)CUserCmdView::setViewAngles(userCmd, angles);
+        return CUserCmdView::setViewAngles(userCmd, angles);
     }
 
     static bool onCreateMoveUserCmd(cs2::CCSGOInput* thisptr, int slot, void* userCmd) noexcept
@@ -192,8 +192,8 @@ private:
         const auto result = instance->originalCreateMoveUserCmd(thisptr, slot, userCmd);
         if (instance->userCmdCallback)
             instance->userCmdCallback(thisptr, slot, userCmd);
-        if (slot == 0)
-            instance->applyCommandAntiAim(userCmd);
+        if (slot == 0 && !instance->applyCommandAntiAim(userCmd))
+            instance->applySpinbot(thisptr, slot);
         return result;
     }
 
