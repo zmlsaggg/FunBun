@@ -60,7 +60,7 @@ public:
         if (slot == length) return false;
 
         originalCreateMove = reinterpret_cast<cs2::CCSGOInput::CreateMove*>((*objectVmt)[slot]);
-        if (userCmdSlot != length)
+        if (userCmdSlot != length && userCmdSlot != slot)
             originalCreateMoveUserCmd = reinterpret_cast<CreateMoveUserCmd*>((*objectVmt)[userCmdSlot]);
 
         activeInstance = this;
