@@ -10,7 +10,7 @@
 
 struct Hooks {
     Hooks(PeepEventsHook peepEventsHook, cs2::CViewRender** viewRender, cs2::CCSGOInput** csgoInput,
-        cs2::CCSGOInput::CreateMove* expectedCreateMove, CSGOInputCreateMoveUserCmd* expectedCreateMoveUserCmd,
+        cs2::CCSGOInput::CreateMove* expectedCreateMove, CSGOInputHook::CreateMoveUserCmd* expectedCreateMoveUserCmd,
         CSGOInputHook::SetViewAngles* setViewAngles,
         CSGOInputHook::GetViewAngles* getViewAngles, ConfigVariables* configVariables,
         CSGOInputCreateMoveCallback createMoveCallback, CSGOInputUserCmdCallback userCmdCallback,
