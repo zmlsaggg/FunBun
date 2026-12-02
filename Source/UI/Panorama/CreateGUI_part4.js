@@ -17,6 +17,10 @@ u8R"(
   separator(spinbotSection);
   createDropDown(spinbotSection, 'Pitch', 'combat', 'spinbot_pitch_mode', ['Off', 'Down', 'Up', 'Level']);
 
+  var triggerbotTab = createSubTab(combat, 'triggerbot');
+  var triggerbotSection = createSection(triggerbotTab, 'Triggerbot');
+  createOnOffDropDown(triggerbotSection, 'Enable Triggerbot', 'combat', 'triggerbot_enabled');
+
   var flyTab = createSubTab(combat, 'fly');
   var flySection = createSection(flyTab, 'Fly');
   createOnOffDropDown(flySection, "Enable Fly", 'combat', 'fly_enabled');
