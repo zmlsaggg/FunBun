@@ -239,13 +239,9 @@ private:
             && isPlausibleObject(lastEntry);
     }
 
-    [[nodiscard]] static bool collectHistoryAngles(void* userCmd, std::array<HistoryAngle, kMaxHistoryEntries>& angles,
-        std::size_t& angleCount) noexcept
+    [[nodiscard]] static bool getHistoryRep(void* userCmd, std::int32_t& size, void*& rep) noexcept
     {
-        angleCount = 0;
-        std::int32_t size{};
         std::int32_t capacity{};
-        void* rep{};
         if (!readAt(userCmd, kInputHistorySizeOffset, size)
             || !readAt(userCmd, kInputHistoryCapacityOffset, capacity)
             || !readPointer(userCmd, kInputHistoryRepOffset, rep))
@@ -260,31 +256,50 @@ private:
             return false;
 
         std::int32_t allocated{};
-        if (!readAt(rep, 0, allocated) || allocated < size
-            || allocated > static_cast<std::int32_t>(kMaxHistoryEntries))
+        return readAt(rep, 0, allocated) && allocated >= size
+            && allocated <= static_cast<std::int32_t>(kMaxHistoryEntries);
+    }
+
+    [[nodiscard]] static bool getHistoryAngle(void* rep, std::int32_t index, HistoryAngle& angle) noexcept
+    {
+        void* entry{};
+        if (!readPointer(rep, kHistoryRepElementsOffset + static_cast<std::size_t>(index) * sizeof(void*), entry))
+            return false;
+        if (!entry)
+            return true;
+        if (!isPlausibleObject(entry))
+            return false;
+
+        void* entryAngles{};
+        if (!readPointer(entry, kHistoryEntryViewAnglesOffset, entryAngles))
+            return false;
+        if (!entryAngles)
+            return true;
+        if (!isPlausibleObject(entryAngles))
+            return false;
+
+        ViewAngles currentAngles{};
+        if (!readAngles(entryAngles, currentAngles))
+            return false;
+        angle = {entry, entryAngles};
+        return true;
+    }
+
+    [[nodiscard]] static bool collectHistoryAngles(void* userCmd, std::array<HistoryAngle, kMaxHistoryEntries>& angles,
+        std::size_t& angleCount) noexcept
+    {
+        angleCount = 0;
+        std::int32_t size{};
+        void* rep{};
+        if (!getHistoryRep(userCmd, size, rep))
             return false;
 
         for (std::int32_t i = 0; i < size; ++i) {
-            void* entry{};
-            if (!readPointer(rep, kHistoryRepElementsOffset + static_cast<std::size_t>(i) * sizeof(void*), entry))
+            HistoryAngle angle{};
+            if (!getHistoryAngle(rep, i, angle))
                 return false;
-            if (!entry)
-                continue;
-            if (!isPlausibleObject(entry))
-                return false;
-
-            void* entryAngles{};
-            if (!readPointer(entry, kHistoryEntryViewAnglesOffset, entryAngles))
-                return false;
-            if (!entryAngles)
-                continue;
-            if (!isPlausibleObject(entryAngles))
-                return false;
-
-            ViewAngles currentAngles{};
-            if (!readAngles(entryAngles, currentAngles))
-                return false;
-            angles[angleCount++] = {entry, entryAngles};
+            if (angle.angles)
+                angles[angleCount++] = angle;
         }
         return true;
     }
