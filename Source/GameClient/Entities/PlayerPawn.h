@@ -14,6 +14,7 @@
 #include <GameClient/EntitySystem/EntitySystem.h>
 #include <MemoryPatterns/PatternTypes/PlayerPawnPatternTypes.h>
 #include <Utils/ColorUtils.h>
+#include <Platform/PlatformMemory.h>
 
 #include "BaseEntity.h"
 #include "C4.h"
@@ -131,6 +132,61 @@ public:
 
     // Resolve collision bounds from the live client schema. This naturally
     // follows standing/crouched hull changes instead of assuming a fixed box.
+    // CSkeletonInstance embeds CModelState; its bone-array pointer is at
+    // CModelState + 0x80. The model-state field itself is resolved by schema.
+    [[nodiscard]] std::optional<const std::byte*> boneArray() const noexcept
+    {
+        if (!playerPawn)
+            return std::nullopt;
+
+        auto&& sceneNode = baseEntity().gameSceneNode();
+        if (!sceneNode)
+            return std::nullopt;
+
+        const auto modelStateOffset = hookContext.schemaSystem().fieldOffset("CSkeletonInstance", "m_modelState");
+        if (!modelStateOffset || *modelStateOffset < 0 || *modelStateOffset > 0x100000)
+            return std::nullopt;
+
+        constexpr std::uintptr_t kBoneArrayOffset = 0x80;
+        constexpr std::uintptr_t kBoneStride = 0x20;
+        constexpr std::uintptr_t kLastRequiredBone = 27;
+        const auto sceneNodeAddress = reinterpret_cast<std::uintptr_t>(sceneNode.get());
+        if (sceneNodeAddress < 0x10000 || sceneNodeAddress % alignof(void*) != 0)
+            return std::nullopt;
+
+        const auto boneArrayFieldAddress = sceneNodeAddress
+            + static_cast<std::uintptr_t>(*modelStateOffset) + kBoneArrayOffset;
+        if (!PlatformMemory::isMemoryReadable(boneArrayFieldAddress))
+            return std::nullopt;
+
+        void* boneArray{};
+        std::memcpy(&boneArray, reinterpret_cast<const void*>(boneArrayFieldAddress), sizeof(boneArray));
+        const auto boneArrayAddress = reinterpret_cast<std::uintptr_t>(boneArray);
+        if (boneArrayAddress < 0x10000 || boneArrayAddress % alignof(void*) != 0)
+            return std::nullopt;
+
+        // Validate the first and last joint used by the ESP before exposing the
+        // pointer to the renderer. Each matrix is 0x20 bytes; position is Vec3 at 0.
+        if (!PlatformMemory::isMemoryReadable(boneArrayAddress)
+            || !PlatformMemory::isMemoryReadable(boneArrayAddress + kLastRequiredBone * kBoneStride + sizeof(cs2::Vector) - 1))
+            return std::nullopt;
+
+        return reinterpret_cast<const std::byte*>(boneArray);
+    }
+
+    [[nodiscard]] std::optional<cs2::Vector> bonePosition(const std::byte* boneArray, std::size_t boneIndex) const noexcept
+    {
+        if (!boneArray || boneIndex > 27)
+            return std::nullopt;
+
+        constexpr std::size_t kBoneStride = 0x20;
+        cs2::Vector position{};
+        std::memcpy(&position, boneArray + boneIndex * kBoneStride, sizeof(position));
+        if (!isValidBonePosition(position))
+            return std::nullopt;
+        return position;
+    }
+
     [[nodiscard]] std::optional<CollisionBounds> collisionBounds() const noexcept
     {
         if (!playerPawn)
@@ -244,6 +300,14 @@ public:
     }
 
 private:
+    [[nodiscard]] static bool isValidBonePosition(const cs2::Vector& position) noexcept
+    {
+        const auto valid = [](float value) noexcept {
+            return value == value && value >= -100000.0f && value <= 100000.0f;
+        };
+        return valid(position.x) && valid(position.y) && valid(position.z);
+    }
+
     [[nodiscard]] static bool isValidBounds(const CollisionBounds& bounds) noexcept
     {
         const auto valid = [](float value) noexcept {
