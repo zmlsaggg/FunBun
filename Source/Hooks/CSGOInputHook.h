@@ -73,9 +73,8 @@ public:
 
         (void)hook.hook(slot, &onCreateMove);
         createMoveSlot = slot;
-        if (userCmdSlot != length) {
+        if (userCmdSlot != length && userCmdSlot != slot) {
             (void)hook.hook(userCmdSlot, &onCreateMoveUserCmd);
-            createMoveUserCmdSlot = userCmdSlot;
         }
         return true;
     }
@@ -170,5 +169,4 @@ private:
     cs2::CCSGOInput::CreateMove* originalCreateMove{nullptr};
     CreateMoveUserCmd* originalCreateMoveUserCmd{nullptr};
     std::size_t createMoveSlot{};
-    std::size_t createMoveUserCmdSlot{};
 };
