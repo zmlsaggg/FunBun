@@ -37,6 +37,7 @@ TEST(CUserCmdViewTest, UpdatesBaseAndInputHistoryAngles)
     void* historyEntryPointer = historyEntry;
     void* historyAnglesPointer = historyAngles;
 
+    write(userCmd, 0x00, fakeVtable);
     write(userCmd, 0x08, commandNumber);
     write(userCmd, 0x40, basePointer);
     write(userCmd, 0x30, historySize);
@@ -129,6 +130,7 @@ TEST(CUserCmdViewTest, SetsLegacyAndSerializedAttackButtonState)
     void* buttonStatePointer = buttonStateMessage;
     void* historyRepPointer = historyRep;
     void* historyEntryPointer = historyEntry;
+    write(userCmd, 0x00, fakeVtable);
     write(userCmd, 0x08, commandNumber);
     write(userCmd, 0x40, basePointer);
     write(userCmd, 0x30, historySize);
