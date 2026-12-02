@@ -78,11 +78,18 @@ class CSGOInputHook {
             const auto instructionCacheFlushed = NT_SUCCESS(flush(process, target,
                 static_cast<ULONG>(kPatchSize)));
             if (!protectionRestored || !instructionCacheFlushed) {
-                if (!protectionRestored) {
+                // Roll back regardless of which post-write step failed. Reacquire
+                // write access explicitly rather than assuming the first protect
+                // call left the page in a particular state.
+                void* rollbackBase = target;
+                SIZE_T rollbackSize = kPatchSize;
+                ULONG rollbackProtection{};
+                if (NT_SUCCESS(protect(process, &rollbackBase, &rollbackSize,
+                        PAGE_EXECUTE_READWRITE, &rollbackProtection))) {
                     std::memcpy(target, originalBytes.data(), kPatchSize);
                     (void)flush(process, target, static_cast<ULONG>(kPatchSize));
                     ULONG ignored{};
-                    (void)protect(process, &protectedBase, &protectedSize, oldProtection, &ignored);
+                    (void)protect(process, &rollbackBase, &rollbackSize, rollbackProtection, &ignored);
                 }
                 SIZE_T releaseSize{};
                 (void)freeMemory(process, &allocation, &releaseSize, MEM_RELEASE);
