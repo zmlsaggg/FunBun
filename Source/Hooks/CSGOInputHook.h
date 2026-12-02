@@ -61,8 +61,7 @@ public:
         if (slot == length) return false;
 
         originalCreateMove = reinterpret_cast<cs2::CCSGOInput::CreateMove*>((*objectVmt)[slot]);
-        if (userCmdSlot != length && userCmdSlot != slot)
-            originalCreateMoveUserCmd = reinterpret_cast<CreateMoveUserCmd*>((*objectVmt)[userCmdSlot]);
+        originalCreateMoveUserCmd = nullptr;
 
         activeInstance = this;
         if (!hook.install(vmtLengthCalculator, *objectVmt)) {
@@ -74,9 +73,8 @@ public:
 
         (void)hook.hook(slot, &onCreateMove);
         createMoveSlot = slot;
-        if (userCmdSlot != length && userCmdSlot != slot) {
-            (void)hook.hook(userCmdSlot, &onCreateMoveUserCmd);
-        }
+        if (userCmdSlot != length && userCmdSlot != slot)
+            originalCreateMoveUserCmd = hook.hook(userCmdSlot, &onCreateMoveUserCmd);
         return true;
     }
 
