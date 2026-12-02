@@ -1,0 +1,220 @@
+#pragma once
+
+#include <array>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
+
+class CUserCmdView {
+public:
+    struct ViewAngles {
+        float pitch{};
+        float yaw{};
+        float roll{};
+    };
+
+    // Layout references the current public CS2 SDK command definitions. Every
+    // pointer and scalar is checked before the command is modified.
+    [[nodiscard]] static bool getViewAngles(void* userCmd, ViewAngles& angles) noexcept
+    {
+        void* baseCommand{};
+        void* viewAngles{};
+        if (!getBaseCommand(userCmd, baseCommand)
+            || !readPointer(baseCommand, kBaseViewAnglesOffset, viewAngles)
+            || !isPlausibleObject(viewAngles))
+            return false;
+
+        return readAngles(viewAngles, angles);
+    }
+
+    [[nodiscard]] static bool setViewAngles(void* userCmd, const ViewAngles& angles) noexcept
+    {
+        if (!isPlausibleObject(userCmd) || !validAngles(angles))
+            return false;
+
+        void* baseCommand{};
+        void* baseViewAngles{};
+        if (!getBaseCommand(userCmd, baseCommand)
+            || !readPointer(baseCommand, kBaseViewAnglesOffset, baseViewAngles)
+            || !isPlausibleObject(baseViewAngles))
+            return false;
+
+        std::array<HistoryAngle, kMaxHistoryEntries> historyAngles{};
+        std::size_t historyAngleCount{};
+        if (!collectHistoryAngles(userCmd, historyAngles, historyAngleCount))
+            return false;
+
+        if (!writeAngles(baseViewAngles, angles))
+            return false;
+
+        setBits(baseCommand, kProtoHasBitsOffset, kBaseViewAnglesHasBit);
+        setBits(userCmd, kCsgoUserCmdHasBitsOffset, kCsgoUserCmdBaseHasBit);
+        for (std::size_t i = 0; i < historyAngleCount; ++i) {
+            setBits(historyAngles[i].entry, kProtoHasBitsOffset, kHistoryViewAnglesHasBit);
+            if (!writeAngles(historyAngles[i].angles, angles))
+                return false;
+        }
+        return true;
+    }
+
+private:
+    static constexpr std::size_t kCommandNumberOffset = 0x08;
+    static constexpr std::size_t kCsgoUserCmdHasBitsOffset = 0x20;
+    static constexpr std::size_t kInputHistorySizeOffset = 0x30;
+    static constexpr std::size_t kInputHistoryCapacityOffset = 0x34;
+    static constexpr std::size_t kInputHistoryRepOffset = 0x38;
+    static constexpr std::size_t kBaseCommandOffset = 0x40;
+    static constexpr std::size_t kBaseViewAnglesOffset = 0x40;
+    static constexpr std::size_t kProtoHasBitsOffset = 0x10;
+    static constexpr std::size_t kAngleHasBitsOffset = 0x10;
+    static constexpr std::size_t kAngleValueOffset = 0x18;
+    static constexpr std::size_t kHistoryEntryViewAnglesOffset = 0x18;
+    static constexpr std::size_t kHistoryRepElementsOffset = 0x08;
+    static constexpr std::size_t kMaxHistoryEntries = 128;
+    static constexpr std::uint32_t kCsgoUserCmdBaseHasBit = 0x01;
+    static constexpr std::uint32_t kBaseViewAnglesHasBit = 0x04;
+    static constexpr std::uint32_t kHistoryViewAnglesHasBit = 0x01;
+    static constexpr std::uint32_t kAllAngleComponentsHasBits = 0x07;
+
+    struct HistoryAngle {
+        void* entry{};
+        void* angles{};
+    };
+
+    [[nodiscard]] static bool isPlausibleAddress(const void* pointer) noexcept
+    {
+        return reinterpret_cast<std::uintptr_t>(pointer) >= 0x10000;
+    }
+
+    [[nodiscard]] static bool isPlausibleObject(const void* pointer) noexcept
+    {
+        return isPlausibleAddress(pointer)
+            && (reinterpret_cast<std::uintptr_t>(pointer) % alignof(void*)) == 0;
+    }
+
+    template <typename T>
+    [[nodiscard]] static bool readAt(const void* object, std::size_t offset, T& value) noexcept
+    {
+        if (!isPlausibleAddress(object))
+            return false;
+        std::memcpy(&value, static_cast<const std::byte*>(object) + offset, sizeof(T));
+        return true;
+    }
+
+    template <typename T>
+    [[nodiscard]] static bool writeAt(void* object, std::size_t offset, const T& value) noexcept
+    {
+        if (!isPlausibleAddress(object))
+            return false;
+        std::memcpy(static_cast<std::byte*>(object) + offset, &value, sizeof(T));
+        return true;
+    }
+
+    [[nodiscard]] static bool readPointer(const void* object, std::size_t offset, void*& pointer) noexcept
+    {
+        return readAt(object, offset, pointer);
+    }
+
+    [[nodiscard]] static bool getBaseCommand(void* userCmd, void*& baseCommand) noexcept
+    {
+        if (!isPlausibleObject(userCmd))
+            return false;
+
+        std::int64_t commandNumber{};
+        if (!readAt(userCmd, kCommandNumberOffset, commandNumber)
+            || commandNumber < 0 || commandNumber > 1000000000)
+            return false;
+
+        if (!readPointer(userCmd, kBaseCommandOffset, baseCommand)
+            || !isPlausibleObject(baseCommand))
+            return false;
+
+        void* vtable{};
+        return readPointer(baseCommand, 0, vtable) && isPlausibleAddress(vtable);
+    }
+
+    [[nodiscard]] static bool validAngles(const ViewAngles& angles) noexcept
+    {
+        return std::isfinite(angles.pitch) && std::isfinite(angles.yaw) && std::isfinite(angles.roll)
+            && angles.pitch >= -90.0f && angles.pitch <= 90.0f
+            && angles.yaw >= -360.0f && angles.yaw <= 360.0f
+            && angles.roll >= -50.0f && angles.roll <= 50.0f;
+    }
+
+    [[nodiscard]] static bool readAngles(const void* angleMessage, ViewAngles& angles) noexcept
+    {
+        if (!readAt(angleMessage, kAngleValueOffset, angles.pitch)
+            || !readAt(angleMessage, kAngleValueOffset + sizeof(float), angles.yaw)
+            || !readAt(angleMessage, kAngleValueOffset + 2 * sizeof(float), angles.roll))
+            return false;
+        return validAngles(angles);
+    }
+
+    [[nodiscard]] static bool writeAngles(void* angleMessage, const ViewAngles& angles) noexcept
+    {
+        if (!validAngles(angles))
+            return false;
+        setBits(angleMessage, kAngleHasBitsOffset, kAllAngleComponentsHasBits);
+        return writeAt(angleMessage, kAngleValueOffset, angles.pitch)
+            && writeAt(angleMessage, kAngleValueOffset + sizeof(float), angles.yaw)
+            && writeAt(angleMessage, kAngleValueOffset + 2 * sizeof(float), angles.roll);
+    }
+
+    static void setBits(void* object, std::size_t offset, std::uint32_t bits) noexcept
+    {
+        std::uint32_t currentBits{};
+        if (readAt(object, offset, currentBits))
+            (void)writeAt(object, offset, currentBits | bits);
+    }
+
+    [[nodiscard]] static bool collectHistoryAngles(void* userCmd, std::array<HistoryAngle, kMaxHistoryEntries>& angles,
+        std::size_t& angleCount) noexcept
+    {
+        angleCount = 0;
+        std::int32_t size{};
+        std::int32_t capacity{};
+        void* rep{};
+        if (!readAt(userCmd, kInputHistorySizeOffset, size)
+            || !readAt(userCmd, kInputHistoryCapacityOffset, capacity)
+            || !readPointer(userCmd, kInputHistoryRepOffset, rep))
+            return false;
+
+        if (size < 0 || size > static_cast<std::int32_t>(kMaxHistoryEntries)
+            || capacity < size || capacity > static_cast<std::int32_t>(kMaxHistoryEntries))
+            return false;
+        if (size == 0)
+            return true;
+        if (!isPlausibleObject(rep))
+            return false;
+
+        std::int32_t allocated{};
+        if (!readAt(rep, 0, allocated) || allocated < size
+            || allocated > static_cast<std::int32_t>(kMaxHistoryEntries))
+            return false;
+
+        for (std::int32_t i = 0; i < size; ++i) {
+            void* entry{};
+            if (!readPointer(rep, kHistoryRepElementsOffset + static_cast<std::size_t>(i) * sizeof(void*), entry))
+                return false;
+            if (!entry)
+                continue;
+            if (!isPlausibleObject(entry))
+                return false;
+
+            void* entryAngles{};
+            if (!readPointer(entry, kHistoryEntryViewAnglesOffset, entryAngles))
+                return false;
+            if (!entryAngles)
+                continue;
+            if (!isPlausibleObject(entryAngles))
+                return false;
+
+            ViewAngles currentAngles{};
+            if (!readAngles(entryAngles, currentAngles))
+                return false;
+            angles[angleCount++] = {entry, entryAngles};
+        }
+        return true;
+    }
+};
