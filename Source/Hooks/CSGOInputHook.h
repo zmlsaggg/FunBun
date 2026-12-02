@@ -4,6 +4,8 @@
 #include <cmath>
 #include <cstdint>
 #include <cstddef>
+#include <array>
+#include <cstring>
 
 #include <Config/ConfigVariables.h>
 #include <Features/Combat/Spinbot/SpinbotConfigVariables.h>
@@ -12,8 +14,164 @@
 #include "CSGOInputCallback.h"
 #include <Vmt/VmtLengthCalculator.h>
 #include <Vmt/VmtSwapper.h>
+#include <Platform/Macros/IsPlatform.h>
+#if IS_WIN64()
+#include <Platform/Windows/Syscalls/WindowsSyscalls.h>
+#include <Platform/DynamicLibrary.h>
+#endif
 
 class CSGOInputHook {
+#if IS_WIN64()
+    // CreateMoveUserCmd is a standalone client.dll function, not a CCSGOInput
+    // VMT slot. Its known 14-byte prologue contains no relative instructions;
+    // validate that exact signature before installing this small trampoline.
+    class UserCmdFunctionDetour {
+    public:
+        [[nodiscard]] bool install(void* target, void* replacement) noexcept
+        {
+            if (installed || !target || !replacement || !hasExpectedPrologue(target))
+                return false;
+
+            using NtAllocateVirtualMemory = NTSTATUS(NTAPI*)(HANDLE, PVOID*, ULONG_PTR, PSIZE_T, ULONG, ULONG);
+            using NtProtectVirtualMemory = NTSTATUS(NTAPI*)(HANDLE, PVOID*, PSIZE_T, ULONG, PULONG);
+            using NtFreeVirtualMemory = NTSTATUS(NTAPI*)(HANDLE, PVOID*, PSIZE_T, ULONG);
+            using NtFlushInstructionCache = NTSTATUS(NTAPI*)(HANDLE, PVOID, ULONG);
+            const DynamicLibrary ntdll{"ntdll.dll"};
+            const auto allocate = ntdll.getFunctionAddress("NtAllocateVirtualMemory").as<NtAllocateVirtualMemory>();
+            const auto protect = ntdll.getFunctionAddress("NtProtectVirtualMemory").as<NtProtectVirtualMemory>();
+            const auto freeMemory = ntdll.getFunctionAddress("NtFreeVirtualMemory").as<NtFreeVirtualMemory>();
+            const auto flush = ntdll.getFunctionAddress("NtFlushInstructionCache").as<NtFlushInstructionCache>();
+            if (!ntdll || !allocate || !protect || !freeMemory || !flush)
+                return false;
+
+            const auto process = reinterpret_cast<HANDLE>(static_cast<std::intptr_t>(-1));
+            void* allocation{};
+            SIZE_T allocationSize = kTrampolineSize;
+            if (!NT_SUCCESS(allocate(process, &allocation, 0, &allocationSize,
+                    MEM_RESERVE | MEM_COMMIT, PAGE_EXECUTE_READWRITE)))
+                return false;
+
+            std::memcpy(originalBytes.data(), target, kPatchSize);
+            std::memcpy(allocation, originalBytes.data(), kPatchSize);
+            writeAbsoluteJump(static_cast<std::byte*>(allocation) + kPatchSize,
+                static_cast<std::byte*>(target) + kPatchSize);
+            if (!NT_SUCCESS(flush(process, allocation, static_cast<ULONG>(kTrampolineSize)))) {
+                SIZE_T releaseSize{};
+                (void)freeMemory(process, &allocation, &releaseSize, MEM_RELEASE);
+                return false;
+            }
+
+            void* protectedBase = target;
+            SIZE_T protectedSize = kPatchSize;
+            ULONG oldProtection{};
+            if (!NT_SUCCESS(protect(process, &protectedBase, &protectedSize,
+                    PAGE_EXECUTE_READWRITE, &oldProtection))) {
+                SIZE_T releaseSize{};
+                (void)freeMemory(process, &allocation, &releaseSize, MEM_RELEASE);
+                return false;
+            }
+
+            writeAbsoluteJump(target, replacement);
+            ULONG ignoredProtection{};
+            const auto protectionRestored = NT_SUCCESS(protect(process, &protectedBase,
+                &protectedSize, oldProtection, &ignoredProtection));
+            const auto instructionCacheFlushed = NT_SUCCESS(flush(process, target,
+                static_cast<ULONG>(kPatchSize)));
+            if (!protectionRestored || !instructionCacheFlushed) {
+                // Roll back regardless of which post-write step failed. Reacquire
+                // write access explicitly rather than assuming the first protect
+                // call left the page in a particular state.
+                void* rollbackBase = target;
+                SIZE_T rollbackSize = kPatchSize;
+                ULONG rollbackProtection{};
+                if (NT_SUCCESS(protect(process, &rollbackBase, &rollbackSize,
+                        PAGE_EXECUTE_READWRITE, &rollbackProtection))) {
+                    std::memcpy(target, originalBytes.data(), kPatchSize);
+                    (void)flush(process, target, static_cast<ULONG>(kPatchSize));
+                    ULONG ignored{};
+                    (void)protect(process, &rollbackBase, &rollbackSize, rollbackProtection, &ignored);
+                }
+                SIZE_T releaseSize{};
+                (void)freeMemory(process, &allocation, &releaseSize, MEM_RELEASE);
+                return false;
+            }
+
+            targetAddress = target;
+            trampolineAddress = allocation;
+            installed = true;
+            return true;
+        }
+
+        [[nodiscard]] void* original() const noexcept { return trampolineAddress; }
+        [[nodiscard]] bool isInstalled() const noexcept { return installed; }
+
+        void uninstall() noexcept
+        {
+            if (!installed || !targetAddress || !trampolineAddress)
+                return;
+
+            using NtProtectVirtualMemory = NTSTATUS(NTAPI*)(HANDLE, PVOID*, PSIZE_T, ULONG, PULONG);
+            using NtFreeVirtualMemory = NTSTATUS(NTAPI*)(HANDLE, PVOID*, PSIZE_T, ULONG);
+            using NtFlushInstructionCache = NTSTATUS(NTAPI*)(HANDLE, PVOID, ULONG);
+            const DynamicLibrary ntdll{"ntdll.dll"};
+            const auto protect = ntdll.getFunctionAddress("NtProtectVirtualMemory").as<NtProtectVirtualMemory>();
+            const auto freeMemory = ntdll.getFunctionAddress("NtFreeVirtualMemory").as<NtFreeVirtualMemory>();
+            const auto flush = ntdll.getFunctionAddress("NtFlushInstructionCache").as<NtFlushInstructionCache>();
+            if (!protect || !freeMemory || !flush)
+                return;
+
+            const auto process = reinterpret_cast<HANDLE>(static_cast<std::intptr_t>(-1));
+            void* protectedBase = targetAddress;
+            SIZE_T protectedSize = kPatchSize;
+            ULONG oldProtection{};
+            if (!NT_SUCCESS(protect(process, &protectedBase, &protectedSize,
+                    PAGE_EXECUTE_READWRITE, &oldProtection)))
+                return;
+
+            std::memcpy(targetAddress, originalBytes.data(), kPatchSize);
+            ULONG ignoredProtection{};
+            (void)protect(process, &protectedBase, &protectedSize, oldProtection, &ignoredProtection);
+            (void)flush(process, targetAddress, static_cast<ULONG>(kPatchSize));
+
+            SIZE_T releaseSize{};
+            (void)freeMemory(process, &trampolineAddress, &releaseSize, MEM_RELEASE);
+            targetAddress = nullptr;
+            trampolineAddress = nullptr;
+            installed = false;
+        }
+
+    private:
+        static constexpr std::size_t kPatchSize = 14;
+        static constexpr std::size_t kTrampolineSize = kPatchSize * 2;
+
+        [[nodiscard]] static bool hasExpectedPrologue(const void* target) noexcept
+        {
+            constexpr std::uint8_t expected[kPatchSize]{
+                0x48, 0x8B, 0xC4, 0x4C, 0x89, 0x40, 0x00,
+                0x48, 0x89, 0x48, 0x00, 0x55, 0x53, 0x57
+            };
+            const auto* bytes = static_cast<const std::uint8_t*>(target);
+            for (std::size_t i = 0; i < kPatchSize; ++i) {
+                if (i != 6 && i != 10 && bytes[i] != expected[i])
+                    return false;
+            }
+            return true;
+        }
+
+        static void writeAbsoluteJump(void* destination, const void* address) noexcept
+        {
+            constexpr std::uint8_t jump[]{0xFF, 0x25, 0x00, 0x00, 0x00, 0x00};
+            std::memcpy(destination, jump, sizeof(jump));
+            std::memcpy(static_cast<std::byte*>(destination) + sizeof(jump), &address, sizeof(address));
+        }
+
+        std::array<std::byte, kPatchSize> originalBytes{};
+        void* targetAddress{};
+        void* trampolineAddress{};
+        bool installed{};
+    };
+#endif
+
 public:
     using SetViewAngles = void(cs2::CCSGOInput*, int, float*);
     using GetViewAngles = float*(cs2::CCSGOInput*, int);
@@ -33,6 +191,15 @@ public:
 
     [[nodiscard]] cs2::CCSGOInput::CreateMove* getOriginalCreateMove() const noexcept { return originalCreateMove; }
 
+    [[nodiscard]] bool hasUserCmdHook() const noexcept
+    {
+#if IS_WIN64()
+        return userCmdFunctionDetour.isInstalled() && originalCreateMoveUserCmd != nullptr;
+#else
+        return false;
+#endif
+    }
+
     [[nodiscard]] bool isInstalled() const noexcept
     {
         if (!hook.wasEverInstalled() || !inputPointer || !*inputPointer) return false;
@@ -50,36 +217,41 @@ public:
 
         const auto expectedAddress = reinterpret_cast<std::uintptr_t>(expectedCreateMove);
         std::size_t slot = length;
-        std::size_t userCmdSlot = length;
-        const auto expectedUserCmdAddress = reinterpret_cast<std::uintptr_t>(expectedCreateMoveUserCmd);
         for (std::size_t i = 0; i < length; ++i) {
             if ((*objectVmt)[i] == expectedAddress)
                 slot = i;
-            if (expectedCreateMoveUserCmd && (*objectVmt)[i] == expectedUserCmdAddress)
-                userCmdSlot = i;
         }
         if (slot == length) return false;
 
-        originalCreateMove = reinterpret_cast<cs2::CCSGOInput::CreateMove*>((*objectVmt)[slot]);
         originalCreateMoveUserCmd = nullptr;
-
         activeInstance = this;
         if (!hook.install(vmtLengthCalculator, *objectVmt)) {
             activeInstance = nullptr;
-            originalCreateMove = nullptr;
-            originalCreateMoveUserCmd = nullptr;
             return false;
         }
 
-        (void)hook.hook(slot, &onCreateMove);
+        originalCreateMove = hook.hook(slot, &onCreateMove);
+        if (!originalCreateMove) {
+            hook.uninstall(*objectVmt);
+            activeInstance = nullptr;
+            return false;
+        }
         createMoveSlot = slot;
-        if (userCmdSlot != length && userCmdSlot != slot)
-            originalCreateMoveUserCmd = hook.hook(userCmdSlot, &onCreateMoveUserCmd);
+
+#if IS_WIN64()
+        if (expectedCreateMoveUserCmd
+            && userCmdFunctionDetour.install(reinterpret_cast<void*>(expectedCreateMoveUserCmd),
+                reinterpret_cast<void*>(&onCreateMoveUserCmd)))
+            originalCreateMoveUserCmd = reinterpret_cast<CreateMoveUserCmd*>(userCmdFunctionDetour.original());
+#endif
         return true;
     }
 
     void uninstall() noexcept
     {
+#if IS_WIN64()
+        userCmdFunctionDetour.uninstall();
+#endif
         if (inputPointer && *inputPointer && hook.wasEverInstalled()) {
             auto** objectVmt = reinterpret_cast<std::uintptr_t**>(*inputPointer);
             hook.uninstall(*objectVmt);
@@ -207,6 +379,9 @@ private:
     CSGOInputUserCmdCallback userCmdCallback{};
     VmtLengthCalculator vmtLengthCalculator;
     VmtSwapper hook;
+#if IS_WIN64()
+    UserCmdFunctionDetour userCmdFunctionDetour;
+#endif
     cs2::CCSGOInput::CreateMove* originalCreateMove{nullptr};
     CreateMoveUserCmd* originalCreateMoveUserCmd{nullptr};
     std::size_t createMoveSlot{};

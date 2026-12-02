@@ -171,3 +171,60 @@ TEST(CUserCmdViewTest, SetsLegacyAndSerializedAttackButtonState)
     EXPECT_EQ(attackHistoryIndex, 0);
     EXPECT_EQ(commandHasBits & 0x23, 0x23);
 }
+
+TEST(CUserCmdViewTest, WritesMovementAxesAndSetsProtobufPresenceBits)
+{
+    alignas(16) std::array<std::byte, 0x600> storage{};
+    auto* userCmd = storage.data() + 0x80;
+    auto* baseCommand = storage.data() + 0x200;
+    const auto write = [](void* object, std::size_t offset, const auto& value) {
+        std::memcpy(static_cast<std::byte*>(object) + offset, &value, sizeof(value));
+    };
+    const auto read = [](const void* object, std::size_t offset, auto& value) {
+        std::memcpy(&value, static_cast<const std::byte*>(object) + offset, sizeof(value));
+    };
+
+    auto* fakeVtable = reinterpret_cast<void*>(static_cast<std::uintptr_t>(0x10000));
+    const std::int64_t commandNumber = 19;
+    void* basePointer = baseCommand;
+    write(userCmd, 0x00, fakeVtable);
+    write(userCmd, 0x08, commandNumber);
+    write(userCmd, 0x40, basePointer);
+    write(baseCommand, 0x00, fakeVtable);
+
+    ASSERT_TRUE(CUserCmdView::setMovement(userCmd, 0.75f, -0.5f, 1.0f));
+
+    float forward{};
+    float left{};
+    float up{};
+    std::uint32_t commandHasBits{};
+    std::uint32_t baseHasBits{};
+    read(baseCommand, 0x48, forward);
+    read(baseCommand, 0x4C, left);
+    read(baseCommand, 0x50, up);
+    read(userCmd, 0x20, commandHasBits);
+    read(baseCommand, 0x10, baseHasBits);
+    EXPECT_FLOAT_EQ(forward, 0.75f);
+    EXPECT_FLOAT_EQ(left, -0.5f);
+    EXPECT_FLOAT_EQ(up, 1.0f);
+    EXPECT_EQ(commandHasBits & 0x1, 0x1);
+    EXPECT_EQ(baseHasBits & 0x38, 0x38);
+}
+
+TEST(CUserCmdViewTest, RejectsOutOfRangeMovementAxes)
+{
+    alignas(16) std::array<std::byte, 0x400> storage{};
+    auto* userCmd = storage.data() + 0x80;
+    auto* baseCommand = storage.data() + 0x200;
+    auto* fakeVtable = reinterpret_cast<void*>(static_cast<std::uintptr_t>(0x10000));
+    const std::int64_t commandNumber = 20;
+    void* basePointer = baseCommand;
+    std::memcpy(userCmd, &fakeVtable, sizeof(fakeVtable));
+    std::memcpy(userCmd + 0x08, &commandNumber, sizeof(commandNumber));
+    std::memcpy(userCmd + 0x40, &basePointer, sizeof(basePointer));
+    std::memcpy(baseCommand, &fakeVtable, sizeof(fakeVtable));
+
+    EXPECT_FALSE(CUserCmdView::setMovement(userCmd, 1.01f, 0.0f, 0.0f));
+    EXPECT_FALSE(CUserCmdView::setMovement(userCmd, 0.0f, -1.01f, 0.0f));
+    EXPECT_FALSE(CUserCmdView::setMovement(userCmd, 0.0f, 0.0f, 1.01f));
+}
