@@ -117,10 +117,12 @@ TEST(CUserCmdViewTest, SetsLegacyAndSerializedAttackButtonState)
     constexpr std::uintptr_t fakeVtableAddress = 0x10000;
     auto* fakeVtable = reinterpret_cast<void*>(fakeVtableAddress);
     const std::int64_t commandNumber = 18;
+    const std::int32_t historySize = 1;
     void* basePointer = baseCommand;
     void* buttonStatePointer = buttonStateMessage;
     write(userCmd, 0x08, commandNumber);
     write(userCmd, 0x40, basePointer);
+    write(userCmd, 0x30, historySize);
     write(baseCommand, 0x00, fakeVtable);
     write(baseCommand, 0x38, buttonStatePointer);
 
@@ -132,6 +134,7 @@ TEST(CUserCmdViewTest, SetsLegacyAndSerializedAttackButtonState)
     std::uint64_t serializedChanged{};
     std::uint32_t baseHasBits{};
     std::uint32_t buttonHasBits{};
+    std::int32_t attackHistoryIndex{};
     read(userCmd, 0x60, liveButtons);
     read(userCmd, 0x68, liveChanged);
     read(buttonStateMessage, 0x18, serializedButtons);
@@ -145,4 +148,6 @@ TEST(CUserCmdViewTest, SetsLegacyAndSerializedAttackButtonState)
     EXPECT_EQ(serializedChanged & 1, 1);
     EXPECT_EQ(baseHasBits & 0x2, 0x2);
     EXPECT_EQ(buttonHasBits & 0x3, 0x3);
+    EXPECT_EQ(attackHistoryIndex, 0);
+    EXPECT_EQ(commandHasBits & 0x23, 0x23);
 }
