@@ -26,6 +26,8 @@ public:
         initDropDown<FlyDropdownSelectionChangeHandler<HookContext, fly_vars::FlyKey, true>>(guiPanel, "fly_key");
         initDropDown<OnOffDropdownSelectionChangeHandler<HookContext, spinbot_vars::Enabled>>(guiPanel, "spinbot_enabled");
         initDropDown<OnOffDropdownSelectionChangeHandler<HookContext, triggerbot_vars::Enabled>>(guiPanel, "triggerbot_enabled");
+        initDropDown<SpinbotDropdownSelectionChangeHandler<HookContext, triggerbot_vars::DelayTicks>>(guiPanel, "triggerbot_delay");
+        initDropDown<OnOffDropdownSelectionChangeHandler<HookContext, triggerbot_vars::IgnoreTeammates>>(guiPanel, "triggerbot_ignore_teammates");
         initDropDown<SpinbotDropdownSelectionChangeHandler<HookContext, spinbot_vars::Mode>>(guiPanel, "spinbot_mode");
         initDropDown<SpinbotDropdownSelectionChangeHandler<HookContext, spinbot_vars::Speed>>(guiPanel, "spinbot_speed");
         initDropDown<SpinbotDropdownSelectionChangeHandler<HookContext, spinbot_vars::PitchMode>>(guiPanel, "spinbot_pitch_mode");
@@ -39,6 +41,8 @@ public:
         setDropDownSelectedIndex(mainMenu, "fly_key", GET_CONFIG_VAR(fly_vars::FlyKey));
         setDropDownSelectedIndex(mainMenu, "spinbot_enabled", !GET_CONFIG_VAR(spinbot_vars::Enabled));
         setDropDownSelectedIndex(mainMenu, "triggerbot_enabled", !GET_CONFIG_VAR(triggerbot_vars::Enabled));
+        setDropDownSelectedIndex(mainMenu, "triggerbot_delay", GET_CONFIG_VAR(triggerbot_vars::DelayTicks));
+        setDropDownSelectedIndex(mainMenu, "triggerbot_ignore_teammates", !GET_CONFIG_VAR(triggerbot_vars::IgnoreTeammates));
         setDropDownSelectedIndex(mainMenu, "spinbot_mode", GET_CONFIG_VAR(spinbot_vars::Mode));
         setDropDownSelectedIndex(mainMenu, "spinbot_speed", GET_CONFIG_VAR(spinbot_vars::Speed));
         setDropDownSelectedIndex(mainMenu, "spinbot_pitch_mode", GET_CONFIG_VAR(spinbot_vars::PitchMode));

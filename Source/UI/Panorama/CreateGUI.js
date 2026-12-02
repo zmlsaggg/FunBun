@@ -629,8 +629,12 @@ u8R"(
   var triggerbotTab = createSubTab(combat, 'triggerbot');
   var triggerbotSection = createSection(triggerbotTab, 'Triggerbot');
   createOnOffDropDown(triggerbotSection, "Enable Triggerbot", 'combat', 'triggerbot_enabled');
+  separator(triggerbotSection);
+  createDropDown(triggerbotSection, "Reaction delay", 'combat', 'triggerbot_delay', ['Instant', '1 tick', '2 ticks', '3 ticks', '4 ticks']);
+  separator(triggerbotSection);
+  createOnOffDropDown(triggerbotSection, "Ignore teammates", 'combat', 'triggerbot_ignore_teammates');
   $.CreatePanel('Label', triggerbotSection, 'TriggerbotHint', {
-    text: "Automatically fires when the crosshair is over a valid enemy player.",
+    text: "Fires after the crosshair stays on a valid player for the selected number of ticks.",
     style: "color: #f4d7ed; margin: 8px 0px;"
   });
 

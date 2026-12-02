@@ -16,28 +16,61 @@ public:
 
     void run(void* userCmd) const noexcept
     {
-        if (!GET_CONFIG_VAR(triggerbot_vars::Enabled))
+        static int previousTargetIndex = -1;
+        static int ticksOnTarget = 0;
+        const auto resetTarget = [&]() noexcept {
+            previousTargetIndex = -1;
+            ticksOnTarget = 0;
+        };
+
+        if (!userCmd || !GET_CONFIG_VAR(triggerbot_vars::Enabled)) {
+            resetTarget();
             return;
+        }
 
         const auto localPawn = hookContext.activeLocalPlayerPawn();
-        if (!localPawn || !localPawn.isAlive().value_or(false) || !localPawn.isTTorCT())
+        if (!localPawn || !localPawn.isAlive().value_or(false) || !localPawn.isTTorCT()) {
+            resetTarget();
             return;
+        }
 
         const auto targetIndex = localPawn.entityIndexUnderCrosshair();
-        if (!targetIndex || *targetIndex <= 0)
+        if (!targetIndex || *targetIndex <= 0) {
+            resetTarget();
             return;
+        }
 
         auto* targetEntity = hookContext.template make<EntitySystem>().getEntityFromIndex(*targetIndex);
-        if (!targetEntity)
+        if (!targetEntity) {
+            resetTarget();
             return;
+        }
 
         const auto target = hookContext.template make<BaseEntity>(targetEntity)
             .template cast<PlayerPawn>();
-        if (!target || !target.isAlive().value_or(false) || !target.isTTorCT())
+        if (!target || !target.isAlive().value_or(false) || !target.isTTorCT()
+            || target.baseEntity().handle() == localPawn.baseEntity().handle()
+            || target.hasImmunity().valueOr(false)) {
+            resetTarget();
             return;
-        if (target.baseEntity().handle() == localPawn.baseEntity().handle())
+        }
+
+        if (GET_CONFIG_VAR(triggerbot_vars::IgnoreTeammates)
+            && target.teamNumber() == localPawn.teamNumber()) {
+            resetTarget();
             return;
-        if (target.teamNumber() == localPawn.teamNumber() || target.hasImmunity().valueOr(false))
+        }
+
+        if (*targetIndex != previousTargetIndex) {
+            previousTargetIndex = *targetIndex;
+            ticksOnTarget = 1;
+        } else if (ticksOnTarget < 255) {
+            ++ticksOnTarget;
+        }
+
+        // Delay is measured in consecutive command ticks on the same target.
+        // Zero remains instant; one waits exactly one additional command tick.
+        if (ticksOnTarget <= GET_CONFIG_VAR(triggerbot_vars::DelayTicks))
             return;
 
         (void)CUserCmdView::setAttack(userCmd);

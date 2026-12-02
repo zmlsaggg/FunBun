@@ -110,6 +110,8 @@ using ConfigVariableTypes = TypeList<
     spinbot_vars::Speed,
     spinbot_vars::PitchMode,
     triggerbot_vars::Enabled,
+    triggerbot_vars::DelayTicks,
+    triggerbot_vars::IgnoreTeammates,
     wallhack_vars::Enabled,
     wallhack_vars::ShowEnemies,
     wallhack_vars::ShowTeammates,
