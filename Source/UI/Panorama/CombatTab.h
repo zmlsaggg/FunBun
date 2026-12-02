@@ -26,6 +26,7 @@ public:
         initDropDown<OnOffDropdownSelectionChangeHandler<HookContext, spinbot_vars::Enabled>>(guiPanel, "spinbot_enabled");
         initDropDown<SpinbotDropdownSelectionChangeHandler<HookContext, spinbot_vars::Mode>>(guiPanel, "spinbot_mode");
         initDropDown<SpinbotDropdownSelectionChangeHandler<HookContext, spinbot_vars::Speed>>(guiPanel, "spinbot_speed");
+        initDropDown<SpinbotDropdownSelectionChangeHandler<HookContext, spinbot_vars::PitchMode>>(guiPanel, "spinbot_pitch_mode");
     }
 
     void updateFromConfig(auto&& mainMenu) const noexcept
@@ -37,6 +38,7 @@ public:
         setDropDownSelectedIndex(mainMenu, "spinbot_enabled", !GET_CONFIG_VAR(spinbot_vars::Enabled));
         setDropDownSelectedIndex(mainMenu, "spinbot_mode", GET_CONFIG_VAR(spinbot_vars::Mode));
         setDropDownSelectedIndex(mainMenu, "spinbot_speed", GET_CONFIG_VAR(spinbot_vars::Speed));
+        setDropDownSelectedIndex(mainMenu, "spinbot_pitch_mode", GET_CONFIG_VAR(spinbot_vars::PitchMode));
     }
 
 private:
