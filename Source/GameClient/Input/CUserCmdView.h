@@ -37,6 +37,11 @@ public:
             || !isPlausibleObject(buttonStateMessage))
             return false;
 
+        std::int32_t historySize{};
+        if (!readAt(userCmd, kInputHistorySizeOffset, historySize)
+            || historySize <= 0 || historySize > static_cast<std::int32_t>(kMaxHistoryEntries))
+            return false;
+
         std::uint64_t liveButtons{};
         std::uint64_t liveChanged{};
         std::uint64_t serializedButtons{};
@@ -48,7 +53,9 @@ public:
             return false;
 
         constexpr std::uint64_t kAttackButton = 1;
-        if (!writeAt(userCmd, kButtonStateValueOffset, liveButtons | kAttackButton)
+        const auto attackHistoryIndex = historySize - 1;
+        if (!writeAt(userCmd, kAttack1StartHistoryIndexOffset, attackHistoryIndex)
+            || !writeAt(userCmd, kButtonStateValueOffset, liveButtons | kAttackButton)
             || !writeAt(userCmd, kButtonStateChangedOffset, liveChanged | kAttackButton)
             || !writeAt(buttonStateMessage, kButtonStateProtoHeldOffset, serializedButtons | kAttackButton)
             || !writeAt(buttonStateMessage, kButtonStateProtoChangedOffset, serializedChanged | kAttackButton))
@@ -104,6 +111,7 @@ private:
     static constexpr std::size_t kButtonStateChangedOffset = 0x68;
     static constexpr std::size_t kButtonStateProtoHeldOffset = 0x18;
     static constexpr std::size_t kButtonStateProtoChangedOffset = 0x20;
+    static constexpr std::size_t kAttack1StartHistoryIndexOffset = 0x4C;
     static constexpr std::size_t kProtoHasBitsOffset = 0x10;
     static constexpr std::size_t kAngleHasBitsOffset = 0x10;
     static constexpr std::size_t kAngleValueOffset = 0x18;
@@ -112,6 +120,7 @@ private:
     static constexpr std::size_t kMaxHistoryEntries = 128;
     static constexpr std::uint32_t kCsgoUserCmdBaseHasBit = 0x01;
     static constexpr std::uint32_t kCsgoUserCmdInputHistoryHasBit = 0x02;
+    static constexpr std::uint32_t kCsgoUserCmdAttack1HistoryIndexHasBit = 0x20;
     static constexpr std::uint32_t kBaseViewAnglesHasBit = 0x04;
     static constexpr std::uint32_t kBaseButtonsHasBit = 0x02;
     static constexpr std::uint32_t kButtonStateProtoHasBits = 0x03;
