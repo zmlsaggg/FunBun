@@ -39,7 +39,7 @@ public:
 
         std::int32_t historySize{};
         if (!readAt(userCmd, kInputHistorySizeOffset, historySize)
-            || historySize <= 0 || historySize > static_cast<std::int32_t>(kMaxHistoryEntries))
+            || !hasValidHistoryEntry(userCmd, historySize))
             return false;
 
         std::uint64_t liveButtons{};
@@ -216,6 +216,27 @@ private:
         std::uint32_t currentBits{};
         if (readAt(object, offset, currentBits))
             (void)writeAt(object, offset, currentBits | bits);
+    }
+
+    [[nodiscard]] static bool hasValidHistoryEntry(void* userCmd, std::int32_t size) noexcept
+    {
+        std::int32_t capacity{};
+        void* rep{};
+        if (size <= 0 || size > static_cast<std::int32_t>(kMaxHistoryEntries)
+            || !readAt(userCmd, kInputHistoryCapacityOffset, capacity)
+            || capacity < size || capacity > static_cast<std::int32_t>(kMaxHistoryEntries)
+            || !readPointer(userCmd, kInputHistoryRepOffset, rep)
+            || !isPlausibleObject(rep))
+            return false;
+
+        std::int32_t allocated{};
+        if (!readAt(rep, 0, allocated) || allocated < size
+            || allocated > static_cast<std::int32_t>(kMaxHistoryEntries))
+            return false;
+
+        void* lastEntry{};
+        return readPointer(rep, kHistoryRepElementsOffset + static_cast<std::size_t>(size - 1) * sizeof(void*), lastEntry)
+            && isPlausibleObject(lastEntry);
     }
 
     [[nodiscard]] static bool collectHistoryAngles(void* userCmd, std::array<HistoryAngle, kMaxHistoryEntries>& angles,
