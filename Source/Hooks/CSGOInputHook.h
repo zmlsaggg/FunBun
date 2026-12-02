@@ -8,6 +8,7 @@
 #include <Config/ConfigVariables.h>
 #include <Features/Combat/Spinbot/SpinbotConfigVariables.h>
 #include <CS2/Classes/CCSGOInput.h>
+#include <GameClient/Input/CUserCmdView.h>
 #include "CSGOInputCallback.h"
 #include <Vmt/VmtLengthCalculator.h>
 #include <Vmt/VmtSwapper.h>
@@ -137,7 +138,47 @@ private:
         instance->originalCreateMove(thisptr, slot, commandType);
         if (instance->createMoveCallback)
             instance->createMoveCallback(thisptr, slot, commandType);
-        instance->applySpinbot(thisptr, slot);
+        if (!instance->originalCreateMoveUserCmd)
+            instance->applySpinbot(thisptr, slot);
+    }
+
+    [[nodiscard]] bool applyCommandAntiAim(void* userCmd) noexcept
+    {
+        if (!configVariables || !configVariables->getVariableValue<spinbot_vars::Enabled>())
+            return true;
+
+        CUserCmdView::ViewAngles angles{};
+        if (!CUserCmdView::getViewAngles(userCmd, angles))
+            return false;
+
+        constexpr float speeds[]{3.0f, 7.0f, 12.0f, 20.0f, 30.0f};
+        const auto speedIndex = std::clamp(configVariables->getVariableValue<spinbot_vars::Speed>(), 0, 4);
+        const auto mode = configVariables->getVariableValue<spinbot_vars::Mode>();
+        if (mode == 1) {
+            jitterPositive = !jitterPositive;
+            angles.yaw += jitterPositive ? speeds[speedIndex] : -speeds[speedIndex];
+        } else if (mode == 2) {
+            angles.yaw = 180.0f;
+        } else {
+            angles.yaw += speeds[speedIndex];
+        }
+
+        switch (std::clamp(configVariables->getVariableValue<spinbot_vars::PitchMode>(), 0, 3)) {
+        case 1:
+            angles.pitch = 89.0f;
+            break;
+        case 2:
+            angles.pitch = -89.0f;
+            break;
+        case 3:
+            angles.pitch = 0.0f;
+            break;
+        default:
+            break;
+        }
+
+        angles.yaw = normalizeYaw(angles.yaw);
+        return CUserCmdView::setViewAngles(userCmd, angles);
     }
 
     static bool onCreateMoveUserCmd(cs2::CCSGOInput* thisptr, int slot, void* userCmd) noexcept
@@ -149,6 +190,8 @@ private:
         const auto result = instance->originalCreateMoveUserCmd(thisptr, slot, userCmd);
         if (instance->userCmdCallback)
             instance->userCmdCallback(thisptr, slot, userCmd);
+        if (slot == 0 && !instance->applyCommandAntiAim(userCmd))
+            instance->applySpinbot(thisptr, slot);
         return result;
     }
 
