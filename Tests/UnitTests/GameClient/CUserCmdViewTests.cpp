@@ -106,6 +106,8 @@ TEST(CUserCmdViewTest, SetsLegacyAndSerializedAttackButtonState)
     auto* userCmd = storage.data() + 0x80;
     auto* baseCommand = storage.data() + 0x200;
     auto* buttonStateMessage = storage.data() + 0x300;
+    auto* historyRep = storage.data() + 0x400;
+    auto* historyEntry = storage.data() + 0x500;
 
     const auto write = [](void* object, std::size_t offset, const auto& value) {
         std::memcpy(static_cast<std::byte*>(object) + offset, &value, sizeof(value));
@@ -118,13 +120,21 @@ TEST(CUserCmdViewTest, SetsLegacyAndSerializedAttackButtonState)
     auto* fakeVtable = reinterpret_cast<void*>(fakeVtableAddress);
     const std::int64_t commandNumber = 18;
     const std::int32_t historySize = 1;
+    const std::int32_t historyCapacity = 1;
+    const std::int32_t historyAllocated = 1;
     void* basePointer = baseCommand;
     void* buttonStatePointer = buttonStateMessage;
+    void* historyRepPointer = historyRep;
+    void* historyEntryPointer = historyEntry;
     write(userCmd, 0x08, commandNumber);
     write(userCmd, 0x40, basePointer);
     write(userCmd, 0x30, historySize);
+    write(userCmd, 0x34, historyCapacity);
+    write(userCmd, 0x38, historyRepPointer);
     write(baseCommand, 0x00, fakeVtable);
     write(baseCommand, 0x38, buttonStatePointer);
+    write(historyRep, 0x00, historyAllocated);
+    write(historyRep, 0x08, historyEntryPointer);
 
     ASSERT_TRUE(CUserCmdView::setAttack(userCmd));
 
