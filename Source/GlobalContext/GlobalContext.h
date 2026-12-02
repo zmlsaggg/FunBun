@@ -95,6 +95,9 @@ public:
             return;
 
         HookContext<GlobalContext> hookContext;
+        // CreateMoveUserCmd may be called from inside the original CreateMove
+        // before the outer callback runs. Sample SDL here so Fly sees this tick's keys.
+        hookContext.updateInputState();
         const auto localPawn = hookContext.activeLocalPlayerPawn();
         if (!localPawn || !localPawn.isAlive().value_or(false))
             return;
