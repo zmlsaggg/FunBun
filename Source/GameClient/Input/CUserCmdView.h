@@ -60,6 +60,11 @@ public:
             || !writeAt(buttonStateMessage, kButtonStateProtoChangedOffset, serializedChanged | kAttackButton))
             return false;
 
+        // CSGOUserCmdPB must advertise every field touched by this command:
+        // base, input_history, and attack1_start_history_index. Setting only
+        // the leaf field bit leaves the parent messages absent during protobuf serialization.
+        setBits(userCmd, kCsgoUserCmdHasBitsOffset,
+            kCsgoUserCmdBaseHasBit | kCsgoUserCmdInputHistoryHasBit | kCsgoUserCmdAttack1HistoryIndexHasBit);
         setBits(baseCommand, kProtoHasBitsOffset, kBaseButtonsHasBit);
         setBits(buttonStateMessage, kProtoHasBitsOffset, kButtonStateProtoHasBits);
         return true;
