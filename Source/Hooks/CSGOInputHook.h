@@ -16,14 +16,17 @@ class CSGOInputHook {
 public:
     using SetViewAngles = void(cs2::CCSGOInput*, int, float*);
     using GetViewAngles = float*(cs2::CCSGOInput*, int);
+    using CreateMoveUserCmd = bool(cs2::CCSGOInput*, int, void*);
 
     CSGOInputHook(cs2::CCSGOInput** inputPointer, cs2::CCSGOInput::CreateMove* expectedCreateMove,
-        SetViewAngles* setViewAngles, GetViewAngles* getViewAngles, ConfigVariables* configVariables,
-        CSGOInputCreateMoveCallback createMoveCallback, const VmtLengthCalculator& vmtLengthCalculator) noexcept
+        CreateMoveUserCmd* expectedCreateMoveUserCmd, SetViewAngles* setViewAngles, GetViewAngles* getViewAngles,
+        ConfigVariables* configVariables, CSGOInputCreateMoveCallback createMoveCallback,
+        CSGOInputUserCmdCallback userCmdCallback, const VmtLengthCalculator& vmtLengthCalculator) noexcept
         : inputPointer{inputPointer}, expectedCreateMove{expectedCreateMove},
+          expectedCreateMoveUserCmd{expectedCreateMoveUserCmd},
           setViewAngles{setViewAngles}, getViewAngles{getViewAngles},
           configVariables{configVariables}, createMoveCallback{createMoveCallback},
-          vmtLengthCalculator{vmtLengthCalculator}
+          userCmdCallback{userCmdCallback}, vmtLengthCalculator{vmtLengthCalculator}
     {
     }
 
@@ -43,21 +46,34 @@ public:
         if (!objectVmt || !*objectVmt) return false;
         const auto length = static_cast<std::size_t>(vmtLengthCalculator(*objectVmt));
         if (length == 0) return false;
+
         const auto expectedAddress = reinterpret_cast<std::uintptr_t>(expectedCreateMove);
         std::size_t slot = length;
+        std::size_t userCmdSlot = length;
+        const auto expectedUserCmdAddress = reinterpret_cast<std::uintptr_t>(expectedCreateMoveUserCmd);
         for (std::size_t i = 0; i < length; ++i) {
-            if ((*objectVmt)[i] == expectedAddress) { slot = i; break; }
+            if ((*objectVmt)[i] == expectedAddress)
+                slot = i;
+            if (expectedCreateMoveUserCmd && (*objectVmt)[i] == expectedUserCmdAddress)
+                userCmdSlot = i;
         }
         if (slot == length) return false;
+
         originalCreateMove = reinterpret_cast<cs2::CCSGOInput::CreateMove*>((*objectVmt)[slot]);
+        originalCreateMoveUserCmd = nullptr;
+
         activeInstance = this;
         if (!hook.install(vmtLengthCalculator, *objectVmt)) {
             activeInstance = nullptr;
             originalCreateMove = nullptr;
+            originalCreateMoveUserCmd = nullptr;
             return false;
         }
+
         (void)hook.hook(slot, &onCreateMove);
         createMoveSlot = slot;
+        if (userCmdSlot != length && userCmdSlot != slot)
+            originalCreateMoveUserCmd = hook.hook(userCmdSlot, &onCreateMoveUserCmd);
         return true;
     }
 
@@ -69,6 +85,7 @@ public:
         }
         if (activeInstance == this) activeInstance = nullptr;
         originalCreateMove = nullptr;
+        originalCreateMoveUserCmd = nullptr;
     }
 
 private:
@@ -117,23 +134,37 @@ private:
         const auto instance = activeInstance;
         if (!instance || !instance->originalCreateMove) return;
 
-        // Let the game construct/update this tick's command before features inspect it.
         instance->originalCreateMove(thisptr, slot, commandType);
         if (instance->createMoveCallback)
             instance->createMoveCallback(thisptr, slot, commandType);
         instance->applySpinbot(thisptr, slot);
     }
 
+    static bool onCreateMoveUserCmd(cs2::CCSGOInput* thisptr, int slot, void* userCmd) noexcept
+    {
+        const auto instance = activeInstance;
+        if (!instance || !instance->originalCreateMoveUserCmd)
+            return false;
+
+        const auto result = instance->originalCreateMoveUserCmd(thisptr, slot, userCmd);
+        if (instance->userCmdCallback)
+            instance->userCmdCallback(thisptr, slot, userCmd);
+        return result;
+    }
+
     inline static CSGOInputHook* activeInstance{nullptr};
     inline static bool jitterPositive{false};
     cs2::CCSGOInput** inputPointer{};
     cs2::CCSGOInput::CreateMove* expectedCreateMove{};
+    CreateMoveUserCmd* expectedCreateMoveUserCmd{};
     SetViewAngles* setViewAngles{};
     GetViewAngles* getViewAngles{};
     ConfigVariables* configVariables{};
     CSGOInputCreateMoveCallback createMoveCallback{};
+    CSGOInputUserCmdCallback userCmdCallback{};
     VmtLengthCalculator vmtLengthCalculator;
     VmtSwapper hook;
     cs2::CCSGOInput::CreateMove* originalCreateMove{nullptr};
+    CreateMoveUserCmd* originalCreateMoveUserCmd{nullptr};
     std::size_t createMoveSlot{};
 };

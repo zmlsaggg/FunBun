@@ -25,6 +25,8 @@ STRONG_TYPE_ALIAS(ManageGlowSceneObjectPointer, cs2::ManageGlowSceneObject*);
 STRONG_TYPE_ALIAS(PointerToClientMode, cs2::ClientModeCSNormal*);
 STRONG_TYPE_ALIAS(CSGOInputPointer, cs2::CCSGOInput**);
 STRONG_TYPE_ALIAS(CSGOInputCreateMoveFunction, cs2::CCSGOInput::CreateMove*);
+using CSGOInputCreateMoveUserCmd = bool(cs2::CCSGOInput*, int, void*);
+STRONG_TYPE_ALIAS(CSGOInputCreateMoveUserCmdFunction, CSGOInputCreateMoveUserCmd*);
 using CSGOInputSetViewAngles = void(cs2::CCSGOInput*, int, float*);
 using CSGOInputGetViewAngles = float*(cs2::CCSGOInput*, int);
 STRONG_TYPE_ALIAS(CSGOInputSetViewAnglesFunction, CSGOInputSetViewAngles*);

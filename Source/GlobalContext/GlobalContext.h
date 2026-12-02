@@ -14,6 +14,7 @@
 #include <GameClient/Entities/BaseWeapon.h>
 #include <GameClient/Entities/PlayerPawn.h>
 #include <GameClient/Entities/PreviewPlayer.h>
+#include <Features/Combat/Fly/Fly.h>
 #include <Features/Combat/SniperRifles/NoScopeInaccuracyVis/NoScopeInaccuracyVis.h>
 #include <Features/Hud/DefusingAlert/DefusingAlert.h>
 #include <Features/Hud/KillfeedPreserver/KillfeedPreserver.h>
@@ -70,12 +71,33 @@ public:
             return;
 
         HookContext<GlobalContext> hookContext;
+        hookContext.updateInputState();
+
+        // Fly writes velocity on the game-thread input tick, not from the render
+        // callback. Its own guards leave movement untouched when accessors fail.
+        hookContext.template make<Fly>().run();
+
         const auto localPawn = hookContext.activeLocalPlayerPawn();
         if (!localPawn)
             return;
 
-        // Warm the live-schema lookup and sample the crosshair entity index on
-        // the game thread. CUserCmd validation/mutation is a separate next step.
+        // Warm the live-schema lookup; the command-aware hook samples the target
+        // after the game has built the current CUserCmd.
+        (void)localPawn.entityIndexUnderCrosshair();
+    }
+
+    static void onCreateMoveUserCmd(cs2::CCSGOInput*, int slot, void* userCmd) noexcept
+    {
+        if (slot != 0 || !userCmd || !HookContext<GlobalContext>::isGlobalContextComplete())
+            return;
+
+        HookContext<GlobalContext> hookContext;
+        const auto localPawn = hookContext.activeLocalPlayerPawn();
+        if (!localPawn || !localPawn.isAlive().value_or(false))
+            return;
+
+        // The live command pointer is now available at the correct game-thread
+        // point. Keep mutation disabled until its current-build layout is checked.
         (void)localPawn.entityIndexUnderCrosshair();
     }
 
@@ -104,7 +126,8 @@ public:
             partialContext.panoramaDLL,
             MemoryPatterns{partialContext.patternFinders},
             Tier0Dll{},
-            &GlobalContext::onCreateMove
+            &GlobalContext::onCreateMove,
+            &GlobalContext::onCreateMoveUserCmd
         );
     }
 

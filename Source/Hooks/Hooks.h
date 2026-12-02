@@ -10,15 +10,16 @@
 
 struct Hooks {
     Hooks(PeepEventsHook peepEventsHook, cs2::CViewRender** viewRender, cs2::CCSGOInput** csgoInput,
-        cs2::CCSGOInput::CreateMove* expectedCreateMove, CSGOInputHook::SetViewAngles* setViewAngles,
+        cs2::CCSGOInput::CreateMove* expectedCreateMove, CSGOInputHook::CreateMoveUserCmd* expectedCreateMoveUserCmd,
+        CSGOInputHook::SetViewAngles* setViewAngles,
         CSGOInputHook::GetViewAngles* getViewAngles, ConfigVariables* configVariables,
-        CSGOInputCreateMoveCallback createMoveCallback,
+        CSGOInputCreateMoveCallback createMoveCallback, CSGOInputUserCmdCallback userCmdCallback,
         const VmtLengthCalculator& clientVmtLengthCalculator) noexcept
         : clientVmtLengthCalculator{clientVmtLengthCalculator}
         , peepEventsHook{peepEventsHook}
         , viewRenderHook{viewRender, clientVmtLengthCalculator}
-        , csgoInputHook{csgoInput, expectedCreateMove, setViewAngles, getViewAngles, configVariables,
-            createMoveCallback, clientVmtLengthCalculator}
+        , csgoInputHook{csgoInput, expectedCreateMove, expectedCreateMoveUserCmd, setViewAngles, getViewAngles,
+            configVariables, createMoveCallback, userCmdCallback, clientVmtLengthCalculator}
     {
     }
 
