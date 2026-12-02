@@ -15,6 +15,7 @@
 #include <GameClient/Entities/PlayerPawn.h>
 #include <GameClient/Entities/PreviewPlayer.h>
 #include <Features/Combat/Fly/Fly.h>
+#include <Features/Combat/Triggerbot/Triggerbot.h>
 #include <Features/Combat/SniperRifles/NoScopeInaccuracyVis/NoScopeInaccuracyVis.h>
 #include <Features/Hud/DefusingAlert/DefusingAlert.h>
 #include <Features/Hud/KillfeedPreserver/KillfeedPreserver.h>
@@ -99,6 +100,7 @@ public:
         // The live command pointer is now available at the correct game-thread
         // point. Keep mutation disabled until its current-build layout is checked.
         (void)localPawn.entityIndexUnderCrosshair();
+        hookContext.template make<Triggerbot>().run(userCmd);
     }
 
     [[nodiscard]] FreeMemoryRegionList& freeRegionList() noexcept
