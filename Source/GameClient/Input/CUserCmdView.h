@@ -34,7 +34,7 @@ public:
         void* buttonStateMessage{};
         if (!getBaseCommand(userCmd, baseCommand)
             || !readPointer(baseCommand, kBaseButtonsOffset, buttonStateMessage)
-            || !isPlausibleObject(buttonStateMessage))
+            || !isPlausibleObject(buttonStateMessage) || !hasPlausibleVtable(buttonStateMessage))
             return false;
 
         std::int32_t historySize{};
@@ -143,6 +143,12 @@ private:
             && (reinterpret_cast<std::uintptr_t>(pointer) % alignof(void*)) == 0;
     }
 
+    [[nodiscard]] static bool hasPlausibleVtable(const void* object) noexcept
+    {
+        void* vtable{};
+        return readPointer(object, 0, vtable) && isPlausibleAddress(vtable);
+    }
+
     template <typename T>
     [[nodiscard]] static bool readAt(const void* object, std::size_t offset, T& value) noexcept
     {
@@ -184,8 +190,7 @@ private:
             || !isPlausibleObject(baseCommand))
             return false;
 
-        void* vtable{};
-        return readPointer(baseCommand, 0, vtable) && isPlausibleAddress(vtable);
+        return hasPlausibleVtable(baseCommand);
     }
 
     [[nodiscard]] static bool validAngles(const ViewAngles& angles) noexcept
@@ -198,7 +203,8 @@ private:
 
     [[nodiscard]] static bool readAngles(const void* angleMessage, ViewAngles& angles) noexcept
     {
-        if (!readAt(angleMessage, kAngleValueOffset, angles.pitch)
+        if (!hasPlausibleVtable(angleMessage)
+            || !readAt(angleMessage, kAngleValueOffset, angles.pitch)
             || !readAt(angleMessage, kAngleValueOffset + sizeof(float), angles.yaw)
             || !readAt(angleMessage, kAngleValueOffset + 2 * sizeof(float), angles.roll))
             return false;
@@ -271,7 +277,7 @@ private:
             return false;
         if (!entry)
             return true;
-        if (!isPlausibleObject(entry))
+        if (!isPlausibleObject(entry) || !hasPlausibleVtable(entry))
             return false;
 
         void* entryAngles{};
