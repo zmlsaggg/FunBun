@@ -8,6 +8,7 @@
 #include <CS2/Classes/Vector.h>
 #include <GameClient/Entities/PlayerPawn.h>
 #include <Config/ConfigVariable.h>
+#include <HookContext/HookContextMacros.h>
 
 #include "FlyConfigVariables.h"
 #include "FlyState.h"
