@@ -33,6 +33,8 @@ public:
 
     [[nodiscard]] cs2::CCSGOInput::CreateMove* getOriginalCreateMove() const noexcept { return originalCreateMove; }
 
+    [[nodiscard]] bool hasUserCmdHook() const noexcept { return originalCreateMoveUserCmd != nullptr; }
+
     [[nodiscard]] bool isInstalled() const noexcept
     {
         if (!hook.wasEverInstalled() || !inputPointer || !*inputPointer) return false;
