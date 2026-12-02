@@ -98,6 +98,8 @@ public:
     }
 
 private:
+    // These offsets follow the current public CS2 CUserCmd/CSGOUserCmdPB layout.
+    // Keep this group synchronized when the upstream SDK layout changes.
     static constexpr std::size_t kCommandNumberOffset = 0x08;
     static constexpr std::size_t kCsgoUserCmdHasBitsOffset = 0x20;
     static constexpr std::size_t kInputHistorySizeOffset = 0x30;
