@@ -6,7 +6,8 @@
 #include <SDL/SdlFunctions.h>
 
 #include <CS2/Classes/Vector.h>
-#include <GameClient/Entities/PlayerPawn.h>\n#include <GameClient/Input/CUserCmdView.h>
+#include <GameClient/Entities/PlayerPawn.h>
+#include <GameClient/Input/CUserCmdView.h>
 #include <Config/ConfigVariable.h>
 #include <HookContext/HookContextMacros.h>
 
