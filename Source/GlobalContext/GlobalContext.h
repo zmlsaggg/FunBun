@@ -97,9 +97,8 @@ public:
         if (!localPawn || !localPawn.isAlive().value_or(false))
             return;
 
-        // The live command pointer is now available at the correct game-thread
-        // point. Keep mutation disabled until its current-build layout is checked.
-        (void)localPawn.entityIndexUnderCrosshair();
+        // Triggerbot validates the crosshair target and mutates only the live
+        // command's held/changed attack-button state.
         hookContext.template make<Triggerbot>().run(userCmd);
     }
 
