@@ -37,6 +37,11 @@ public:
             || !isPlausibleObject(buttonStateMessage))
             return false;
 
+        std::int32_t historySize{};
+        if (!readAt(userCmd, kInputHistorySizeOffset, historySize)
+            || !hasValidHistoryEntry(userCmd, historySize))
+            return false;
+
         std::uint64_t liveButtons{};
         std::uint64_t liveChanged{};
         std::uint64_t serializedButtons{};
@@ -48,7 +53,9 @@ public:
             return false;
 
         constexpr std::uint64_t kAttackButton = 1;
-        if (!writeAt(userCmd, kButtonStateValueOffset, liveButtons | kAttackButton)
+        const auto attackHistoryIndex = historySize - 1;
+        if (!writeAt(userCmd, kAttack1StartHistoryIndexOffset, attackHistoryIndex)
+            || !writeAt(userCmd, kButtonStateValueOffset, liveButtons | kAttackButton)
             || !writeAt(userCmd, kButtonStateChangedOffset, liveChanged | kAttackButton)
             || !writeAt(buttonStateMessage, kButtonStateProtoHeldOffset, serializedButtons | kAttackButton)
             || !writeAt(buttonStateMessage, kButtonStateProtoChangedOffset, serializedChanged | kAttackButton))
@@ -104,6 +111,7 @@ private:
     static constexpr std::size_t kButtonStateChangedOffset = 0x68;
     static constexpr std::size_t kButtonStateProtoHeldOffset = 0x18;
     static constexpr std::size_t kButtonStateProtoChangedOffset = 0x20;
+    static constexpr std::size_t kAttack1StartHistoryIndexOffset = 0x4C;
     static constexpr std::size_t kProtoHasBitsOffset = 0x10;
     static constexpr std::size_t kAngleHasBitsOffset = 0x10;
     static constexpr std::size_t kAngleValueOffset = 0x18;
@@ -112,6 +120,7 @@ private:
     static constexpr std::size_t kMaxHistoryEntries = 128;
     static constexpr std::uint32_t kCsgoUserCmdBaseHasBit = 0x01;
     static constexpr std::uint32_t kCsgoUserCmdInputHistoryHasBit = 0x02;
+    static constexpr std::uint32_t kCsgoUserCmdAttack1HistoryIndexHasBit = 0x20;
     static constexpr std::uint32_t kBaseViewAnglesHasBit = 0x04;
     static constexpr std::uint32_t kBaseButtonsHasBit = 0x02;
     static constexpr std::uint32_t kButtonStateProtoHasBits = 0x03;
@@ -207,6 +216,27 @@ private:
         std::uint32_t currentBits{};
         if (readAt(object, offset, currentBits))
             (void)writeAt(object, offset, currentBits | bits);
+    }
+
+    [[nodiscard]] static bool hasValidHistoryEntry(void* userCmd, std::int32_t size) noexcept
+    {
+        std::int32_t capacity{};
+        void* rep{};
+        if (size <= 0 || size > static_cast<std::int32_t>(kMaxHistoryEntries)
+            || !readAt(userCmd, kInputHistoryCapacityOffset, capacity)
+            || capacity < size || capacity > static_cast<std::int32_t>(kMaxHistoryEntries)
+            || !readPointer(userCmd, kInputHistoryRepOffset, rep)
+            || !isPlausibleObject(rep))
+            return false;
+
+        std::int32_t allocated{};
+        if (!readAt(rep, 0, allocated) || allocated < size
+            || allocated > static_cast<std::int32_t>(kMaxHistoryEntries))
+            return false;
+
+        void* lastEntry{};
+        return readPointer(rep, kHistoryRepElementsOffset + static_cast<std::size_t>(size - 1) * sizeof(void*), lastEntry)
+            && isPlausibleObject(lastEntry);
     }
 
     [[nodiscard]] static bool collectHistoryAngles(void* userCmd, std::array<HistoryAngle, kMaxHistoryEntries>& angles,

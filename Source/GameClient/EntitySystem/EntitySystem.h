@@ -36,6 +36,26 @@ public:
     {
         return hookContext.template make<BaseEntity>(static_cast<cs2::C_BaseEntity*>(getEntityFromHandle(handle)));
     }
+
+    [[nodiscard]] cs2::C_BaseEntity* getEntityFromIndex(std::int32_t index) const noexcept
+    {
+        if (index < 0 || index >= cs2::CConcreteEntityList::kNumberOfNetworkableEntityChunks
+                * cs2::CConcreteEntityList::kNumberOfIdentitiesPerChunk)
+            return nullptr;
+
+        const auto entityList = getEntityList();
+        if (!entityList)
+            return nullptr;
+
+        const auto chunkIndex = index / cs2::CConcreteEntityList::kNumberOfIdentitiesPerChunk;
+        if (auto* const chunk = entityList->chunks[chunkIndex]) {
+            const auto indexInChunk = index % cs2::CConcreteEntityList::kNumberOfIdentitiesPerChunk;
+            auto& identity = (*chunk)[indexInChunk];
+            if (identity.entity && identity.handle.index().value == index)
+                return static_cast<cs2::C_BaseEntity*>(identity.entity);
+        }
+        return nullptr;
+    }
     
     template <typename F>
     void forEachNetworkableEntityIdentity(F&& f) const noexcept
