@@ -1,7 +1,6 @@
 #pragma once
 
 #include <array>
-#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -195,8 +194,9 @@ private:
 
     [[nodiscard]] static bool validAngles(const ViewAngles& angles) noexcept
     {
-        return std::isfinite(angles.pitch) && std::isfinite(angles.yaw) && std::isfinite(angles.roll)
-            && angles.pitch >= -90.0f && angles.pitch <= 90.0f
+        // Bounded comparisons also reject NaN and infinities without pulling
+        // floating-point CRT helpers into the DLL's custom-CRT link.
+        return angles.pitch >= -90.0f && angles.pitch <= 90.0f
             && angles.yaw >= -360.0f && angles.yaw <= 360.0f
             && angles.roll >= -50.0f && angles.roll <= 50.0f;
     }
