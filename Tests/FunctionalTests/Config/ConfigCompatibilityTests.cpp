@@ -43,6 +43,7 @@ protected:
         get<spinbot_vars::Mode>() = 0;
         get<spinbot_vars::Speed>() = 2;
         get<spinbot_vars::PitchMode>() = 0;
+        get<triggerbot_vars::Enabled>() = false;
 
         get<model_glow_vars::Enabled>() = true;
         get<model_glow_vars::GlowPlayers>() = true;
