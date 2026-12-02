@@ -180,6 +180,7 @@ protected:
         get<spinbot_vars::Mode>() = 0;
         get<spinbot_vars::Speed>() = 2;
         get<spinbot_vars::PitchMode>() = 0;
+        get<triggerbot_vars::Enabled>() = false;
         get<wallhack_vars::Enabled>() = false;
         get<wallhack_vars::ShowEnemies>() = true;
         get<wallhack_vars::ShowTeammates>() = true;
