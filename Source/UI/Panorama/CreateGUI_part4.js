@@ -20,6 +20,16 @@ u8R"(
   var triggerbotTab = createSubTab(combat, 'triggerbot');
   var triggerbotSection = createSection(triggerbotTab, 'Triggerbot');
   createOnOffDropDown(triggerbotSection, 'Enable Triggerbot', 'combat', 'triggerbot_enabled');
+  separator(triggerbotSection);
+  createDropDown(triggerbotSection, 'Activation Delay', 'combat', 'triggerbot_delay', ['Instant', '1 tick', '2 ticks', '3 ticks', '4 ticks']);
+  separator(triggerbotSection);
+  createYesNoDropDown(triggerbotSection, 'Ignore Teammates', 'combat', 'triggerbot_ignore_teammates');
+  separator(triggerbotSection);
+  createYesNoDropDown(triggerbotSection, 'Ignore Flash', 'combat', 'triggerbot_ignore_flash');
+  separator(triggerbotSection);
+  createYesNoDropDown(triggerbotSection, 'Only While Scoped', 'combat', 'triggerbot_only_scoped');
+  separator(triggerbotSection);
+  createYesNoDropDown(triggerbotSection, 'Snipers Only', 'combat', 'triggerbot_only_snipers');
 
   var flyTab = createSubTab(combat, 'fly');
   var flySection = createSection(flyTab, 'Fly');
