@@ -182,7 +182,7 @@ private:
             {{0, 4}}, {{1, 5}}, {{2, 6}}, {{3, 7}}
         }};
         constexpr float nearW = 0.0011f;
-        std::array<ClipSpaceCoordinates, corners.size()> clipCorners{};
+        std::array<ClipSpaceCoordinates, 8> clipCorners{};
         auto minX = 100.0f;
         auto minY = 100.0f;
         auto maxX = 0.0f;
