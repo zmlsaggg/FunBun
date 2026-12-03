@@ -65,6 +65,16 @@ public:
         return hookContext.patternSearchResults().template get<OffsetToClipAmmo>().of(baseWeapon).toOptional();
     }
 
+    // Returns the embedded item view only when both schema links are available.
+    [[nodiscard]] cs2::C_EconItemView* itemView() const noexcept
+    {
+        const auto econEntity = reinterpret_cast<cs2::C_EconEntity*>(baseWeapon);
+        const auto attributeManager = hookContext.econEntityOffsets().attributeManager.of(econEntity).get();
+        if (!attributeManager)
+            return nullptr;
+        return hookContext.econAttributeContainerOffsets().item.of(attributeManager).get();
+    }
+
     // Fallback econ attributes are resolved from the live client schema rather
     // than fixed offsets, so game updates cannot silently shift these writes.
     [[nodiscard]] auto paintKit() const noexcept
