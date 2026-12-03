@@ -105,10 +105,42 @@ public:
         return std::nullopt;
     }
 
-    void setVelocity(const cs2::Vector& velocity) const noexcept
+    [[nodiscard]] bool setVelocity(const cs2::Vector& velocity) const noexcept
     {
-        if (const auto fn = hookContext.patternSearchResults().template get<SetAbsVelocityFunction>())
+        if (const auto fn = hookContext.patternSearchResults().template get<SetAbsVelocityFunction>()) {
             fn(playerPawn, velocity);
+            return true;
+        }
+        return false;
+    }
+
+    [[nodiscard]] std::optional<std::uint8_t> actualMoveType() const noexcept
+    {
+        if (!playerPawn)
+            return std::nullopt;
+        const auto offset = hookContext.schemaSystem().fieldOffset("C_BaseEntity", "m_nActualMoveType");
+        if (!offset || *offset < 0 || *offset > 0x100000)
+            return std::nullopt;
+        const auto address = reinterpret_cast<std::uintptr_t>(playerPawn) + static_cast<std::uintptr_t>(*offset);
+        if (!PlatformMemory::isMemoryReadable(address))
+            return std::nullopt;
+        std::uint8_t moveType{};
+        std::memcpy(&moveType, reinterpret_cast<const void*>(address), sizeof(moveType));
+        return moveType;
+    }
+
+    [[nodiscard]] bool setActualMoveType(std::uint8_t moveType) const noexcept
+    {
+        if (!playerPawn)
+            return false;
+        const auto offset = hookContext.schemaSystem().fieldOffset("C_BaseEntity", "m_nActualMoveType");
+        if (!offset || *offset < 0 || *offset > 0x100000)
+            return false;
+        const auto address = reinterpret_cast<std::uintptr_t>(playerPawn) + static_cast<std::uintptr_t>(*offset);
+        if (!PlatformMemory::isMemoryReadable(address))
+            return false;
+        std::memcpy(reinterpret_cast<void*>(address), &moveType, sizeof(moveType));
+        return true;
     }
 
     [[nodiscard]] std::optional<std::int32_t> entityIndexUnderCrosshair() const noexcept
