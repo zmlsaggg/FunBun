@@ -190,12 +190,13 @@ private:
             const auto denominator = second.w - first.w;
             if (denominator == 0.0f)
                 continue;
-            const auto t = (nearW - first.w) / denominator;
+            constexpr float clippedW = nearW + 0.00001f;
+            const auto t = (clippedW - first.w) / denominator;
             const ClipSpaceCoordinates intersection{
                 .x = first.x + (second.x - first.x) * t,
                 .y = first.y + (second.y - first.y) * t,
                 .z = first.z + (second.z - first.z) * t,
-                .w = nearW + 0.00001f
+                .w = clippedW
             };
             accumulateProjectedPoint(intersection, nearW, minX, minY, maxX, maxY, hasProjectedPoint);
         }
