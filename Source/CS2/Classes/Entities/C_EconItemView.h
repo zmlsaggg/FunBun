@@ -9,7 +9,7 @@ namespace cs2
 // schema; these aliases describe field types only.
 struct C_EconItemView {
     using m_iItemDefinitionIndex = std::int16_t;
-    using m_iEntityQuality = std::uint8_t;
+    using m_iEntityQuality = std::int32_t;
     using m_iItemLevel = std::int32_t;
     using m_iItemID = std::uint64_t;
     using m_iItemIDHigh = std::int32_t;
