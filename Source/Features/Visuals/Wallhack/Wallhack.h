@@ -4,6 +4,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <cmath>
 
 #include <CS2/Classes/Vector.h>
 #include <Features/Common/InWorldPanels.h>
@@ -124,15 +125,34 @@ private:
         }
         const auto& mins = collisionBounds->mins;
         const auto& maxs = collisionBounds->maxs;
+        const auto angles = playerPawn.absAngles();
+        if (!angles) {
+            hideBox(player);
+            return;
+        }
+
+        // Collision bounds are local to the entity. Apply the live absolute yaw
+        // before projection; adding mins/maxs directly to absOrigin produces a
+        // box that slides sideways whenever the player turns.
+        const auto yawRadians = angles->y * 0.01745329251994329577f;
+        const auto sinYaw = std::sin(yawRadians);
+        const auto cosYaw = std::cos(yawRadians);
+        const auto worldCorner = [&](float x, float y, float z) noexcept {
+            return origin + cs2::Vector{
+                x * cosYaw - y * sinYaw,
+                x * sinYaw + y * cosYaw,
+                z
+            };
+        };
         const std::array<cs2::Vector, 8> corners{
-            origin + cs2::Vector{mins.x, mins.y, mins.z},
-            origin + cs2::Vector{maxs.x, mins.y, mins.z},
-            origin + cs2::Vector{mins.x, maxs.y, mins.z},
-            origin + cs2::Vector{maxs.x, maxs.y, mins.z},
-            origin + cs2::Vector{mins.x, mins.y, maxs.z},
-            origin + cs2::Vector{maxs.x, mins.y, maxs.z},
-            origin + cs2::Vector{mins.x, maxs.y, maxs.z},
-            origin + cs2::Vector{maxs.x, maxs.y, maxs.z}
+            worldCorner(mins.x, mins.y, mins.z),
+            worldCorner(maxs.x, mins.y, mins.z),
+            worldCorner(mins.x, maxs.y, mins.z),
+            worldCorner(maxs.x, maxs.y, mins.z),
+            worldCorner(mins.x, mins.y, maxs.z),
+            worldCorner(maxs.x, mins.y, maxs.z),
+            worldCorner(mins.x, maxs.y, maxs.z),
+            worldCorner(maxs.x, maxs.y, maxs.z)
         };
 
         auto&& converter = hookContext.template make<WorldToClipSpaceConverter>();
