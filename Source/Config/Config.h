@@ -203,20 +203,9 @@ private:
         state().configVariables.template storeVariableValue<outline_glow_vars::Enabled>(false);
         state().configVariables.template storeVariableValue<viewmodel_mod_vars::Enabled>(false);
 
-        // Undo side effects that may have been created while parsing an old config.
-        if constexpr (requires {
-            hookContext.featuresStates().visualFeaturesStates.modelGlowState.deactivationFlags.set(
-                ModelGlowDeactivationFlags::ModelGlowDeactivating);
-        }) {
-            auto& deactivationFlags = hookContext.featuresStates().visualFeaturesStates.modelGlowState.deactivationFlags;
-            deactivationFlags.set(ModelGlowDeactivationFlags::ModelGlowDeactivating);
-            deactivationFlags.set(ModelGlowDeactivationFlags::DefuseKitModelGlowDeactivating);
-            deactivationFlags.set(ModelGlowDeactivationFlags::DroppedBombModelGlowDeactivating);
-            deactivationFlags.set(ModelGlowDeactivationFlags::GrenadeProjectileModelGlowDeactivating);
-            deactivationFlags.set(ModelGlowDeactivationFlags::PlayerModelGlowDeactivating);
-            deactivationFlags.set(ModelGlowDeactivationFlags::TickingBombModelGlowDeactivating);
-            deactivationFlags.set(ModelGlowDeactivationFlags::WeaponModelGlowDeactivating);
-        }
+        // Parsing happens at the end of the render callback, after feature
+        // execution for this frame. Resetting before the next frame prevents
+        // these experimental features from applying any loaded state.
         if constexpr (requires { hookContext.template make<GlowSceneObjects>().clearObjects(); })
             hookContext.template make<GlowSceneObjects>().clearObjects();
         if constexpr (requires { hookContext.template make<ClientModeHooks>().restoreGetViewmodelFov(); })
