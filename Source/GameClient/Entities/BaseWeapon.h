@@ -75,6 +75,26 @@ public:
         return hookContext.econAttributeContainerOffsets().item.of(attributeManager).get();
     }
 
+    [[nodiscard]] auto itemDefinitionIndex() const noexcept
+    {
+        return hookContext.econItemViewOffsets().itemDefinitionIndex.of(itemView()).toOptional();
+    }
+
+    void setItemDefinitionIndex(std::int16_t value) const noexcept
+    {
+        hookContext.econItemViewOffsets().itemDefinitionIndex.of(itemView()) = value;
+    }
+
+    [[nodiscard]] auto entityQuality() const noexcept
+    {
+        return hookContext.econItemViewOffsets().entityQuality.of(itemView()).toOptional();
+    }
+
+    void setEntityQuality(std::int32_t value) const noexcept
+    {
+        hookContext.econItemViewOffsets().entityQuality.of(itemView()) = value;
+    }
+
     // Fallback econ attributes are resolved from the live client schema rather
     // than fixed offsets, so game updates cannot silently shift these writes.
     [[nodiscard]] auto paintKit() const noexcept
