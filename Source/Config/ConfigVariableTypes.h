@@ -126,9 +126,9 @@ using ConfigVariableTypes = TypeList<
     skin_changer_vars::KnifeSkinSeed,
     skin_changer_vars::DefaultWear,
     skin_changer_vars::DefaultSeed,
-#define SKIN_CHANGER_GUN_CONFIG_TYPES(base) \\
-    skin_changer_vars::base, \\
-    skin_changer_vars::base##Wear, \\
+#define SKIN_CHANGER_GUN_CONFIG_TYPES(base) \
+    skin_changer_vars::base, \
+    skin_changer_vars::base##Wear, \
     skin_changer_vars::base##Seed,
     NS_SKIN_CHANGER_GUNS(SKIN_CHANGER_GUN_CONFIG_TYPES)
 #undef SKIN_CHANGER_GUN_CONFIG_TYPES
