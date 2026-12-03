@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <optional>
 #include <string_view>
+#include <utility>
 
 #include <gtest/gtest.h>
 
@@ -20,7 +21,7 @@ struct MockEconItemSchema {
 
         constexpr std::pair<std::string_view, std::int32_t> fields[]{
             {"m_iItemDefinitionIndex", 0x10},
-            {"m_iEntityQuality", 0x12},
+            {"m_iEntityQuality", 0x14},
             {"m_iItemID", 0x18},
             {"m_iItemIDHigh", 0x20},
             {"m_iItemIDLow", 0x24},
