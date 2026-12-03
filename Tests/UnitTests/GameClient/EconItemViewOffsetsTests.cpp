@@ -26,7 +26,9 @@ struct MockEconItemSchema {
             {"m_iItemIDHigh", 0x20},
             {"m_iItemIDLow", 0x24},
             {"m_iAccountID", 0x28},
-            {"m_bInitialized", 0x2C}
+            {"m_bInitialized", 0x2C},
+            {"m_bDisallowSOC", 0x2D},
+            {"m_bRestoreCustomMaterialAfterPrecache", 0x2E}
         };
         for (const auto& [name, offset] : fields) {
             if (name == fieldName)
@@ -50,8 +52,8 @@ TEST(EconItemViewOffsetsTest, ResolvesIdentityFieldsFromClientSchema)
     offsets.itemDefinitionIndex.of(itemView) = 7;
     offsets.entityQuality.of(itemView) = 3;
     offsets.itemId.of(itemView) = 0x1122334455667788ULL;
-    offsets.itemIdHigh.of(itemView) = -1;
-    offsets.itemIdLow.of(itemView) = 1234;
+    offsets.itemIdHigh.of(itemView) = 0xFFFFFFFFu;
+    offsets.itemIdLow.of(itemView) = 1234u;
     offsets.accountId.of(itemView) = 5678;
     offsets.initialized.of(itemView) = true;
 
@@ -62,4 +64,8 @@ TEST(EconItemViewOffsetsTest, ResolvesIdentityFieldsFromClientSchema)
     EXPECT_EQ(offsets.itemIdLow.of(itemView).valueOr(0), 1234);
     EXPECT_EQ(offsets.accountId.of(itemView).valueOr(0), 5678);
     EXPECT_TRUE(offsets.initialized.of(itemView).valueOr(false));
+    offsets.disallowSOC.of(itemView) = true;
+    offsets.restoreCustomMaterialAfterPrecache.of(itemView) = true;
+    EXPECT_TRUE(offsets.disallowSOC.of(itemView).valueOr(false));
+    EXPECT_TRUE(offsets.restoreCustomMaterialAfterPrecache.of(itemView).valueOr(false));
 }
