@@ -182,6 +182,8 @@ protected:
         get<spinbot_vars::PitchMode>() = 0;
         get<triggerbot_vars::Enabled>() = false;
         get<triggerbot_vars::DelayTicks>() = 0;
+        get<triggerbot_vars::AimTimeMs>() = 0;
+        get<triggerbot_vars::DelayMilliseconds>() = 0;
         get<triggerbot_vars::IgnoreTeammates>() = true;
         get<triggerbot_vars::IgnoreFlash>() = true;
         get<triggerbot_vars::OnlyScoped>() = false;

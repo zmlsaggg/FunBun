@@ -2,6 +2,8 @@
 
 #include <cstdint>
 
+#include <Features/Combat/Triggerbot/TriggerbotTiming.h>
+
 #include <Features/Combat/Triggerbot/TriggerbotConfigVariables.h>
 #include <GameClient/Entities/PlayerPawn.h>
 #include <GameClient/EntitySystem/EntitySystem.h>
@@ -20,9 +22,11 @@ public:
     {
         static std::uint32_t previousTargetHandle = 0;
         static int ticksOnTarget = 0;
+        static float targetAcquiredAt = -1.0f;
         const auto resetTarget = [&]() noexcept {
             previousTargetHandle = 0;
             ticksOnTarget = 0;
+            targetAcquiredAt = -1.0f;
         };
 
         if (!userCmd || !GET_CONFIG_VAR(triggerbot_vars::Enabled)) {
@@ -85,13 +89,21 @@ public:
         if (targetHandle != previousTargetHandle) {
             previousTargetHandle = targetHandle;
             ticksOnTarget = 1;
+            targetAcquiredAt = hookContext.globalVars().curtime().valueOr(-1.0f);
         } else if (ticksOnTarget < 255) {
             ++ticksOnTarget;
         }
 
-        // Delay is measured in consecutive command ticks on the same target.
-        // Zero remains instant; one waits exactly one additional command tick.
+        // Preserve the legacy tick delay and add target dwell/reaction timing.
+        if (targetAcquiredAt < 0.0f)
+            targetAcquiredAt = hookContext.globalVars().curtime().valueOr(-1.0f);
         if (ticksOnTarget <= GET_CONFIG_VAR(triggerbot_vars::DelayTicks))
+            return;
+        const auto currentTime = hookContext.globalVars().curtime();
+        if (currentTime.hasValue() && targetAcquiredAt >= 0.0f
+            && !triggerbot::delayElapsed(currentTime.value(), targetAcquiredAt,
+                GET_CONFIG_VAR(triggerbot_vars::AimTimeMs),
+                GET_CONFIG_VAR(triggerbot_vars::DelayMilliseconds)))
             return;
 
         (void)CUserCmdView::setAttack(userCmd);
