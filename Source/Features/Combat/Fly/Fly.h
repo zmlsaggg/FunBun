@@ -101,19 +101,29 @@ public:
         const auto response = kAccelerationResponse * frameTime;
         const auto smoothing = response / (1.0f + response);
 
-        const auto targetVelocity = calculateTargetVelocity(eyeAngles.value());
-        bool movementCommandWritten = false;
-        if (userCmd) {
-            const auto& input = hookContext.inputState();
-            const auto forwardAxis = static_cast<float>(input.keyDown(sdl3::SDL_SCANCODE_W))
-                - static_cast<float>(input.keyDown(sdl3::SDL_SCANCODE_S));
-            const auto sideAxis = static_cast<float>(input.keyDown(sdl3::SDL_SCANCODE_D))
-                - static_cast<float>(input.keyDown(sdl3::SDL_SCANCODE_A));
-            const auto verticalAxis = static_cast<float>(input.keyDown(sdl3::SDL_SCANCODE_SPACE))
-                - static_cast<float>(input.keyDown(descendKey()));
-            movementCommandWritten = CUserCmdView::setMovement(userCmd,
-                forwardAxis * 450.0f, -sideAxis * 450.0f, verticalAxis * 320.0f);
-        }
+        const auto& input = hookContext.inputState();
+        std::uint64_t commandButtons{};
+        const auto hasCommandButtons = userCmd && CUserCmdView::getButtons(userCmd, commandButtons);
+        constexpr std::uint64_t kInJump = 1ULL << 1;
+        constexpr std::uint64_t kInForward = 1ULL << 3;
+        constexpr std::uint64_t kInBack = 1ULL << 4;
+        constexpr std::uint64_t kInMoveLeft = 1ULL << 9;
+        constexpr std::uint64_t kInMoveRight = 1ULL << 10;
+
+        const auto forwardAxis = hasCommandButtons
+            ? static_cast<float>((commandButtons & kInForward) != 0) - static_cast<float>((commandButtons & kInBack) != 0)
+            : static_cast<float>(input.keyDown(sdl3::SDL_SCANCODE_W)) - static_cast<float>(input.keyDown(sdl3::SDL_SCANCODE_S));
+        const auto sideAxis = hasCommandButtons
+            ? static_cast<float>((commandButtons & kInMoveRight) != 0) - static_cast<float>((commandButtons & kInMoveLeft) != 0)
+            : static_cast<float>(input.keyDown(sdl3::SDL_SCANCODE_D)) - static_cast<float>(input.keyDown(sdl3::SDL_SCANCODE_A));
+        const auto jumpAxis = hasCommandButtons
+            ? static_cast<float>((commandButtons & kInJump) != 0)
+            : static_cast<float>(input.keyDown(sdl3::SDL_SCANCODE_SPACE));
+        const auto verticalAxis = jumpAxis - static_cast<float>(input.keyDown(descendKey()));
+
+        const auto targetVelocity = calculateTargetVelocity(eyeAngles.value(), forwardAxis, sideAxis, verticalAxis);
+        const auto movementCommandWritten = userCmd && CUserCmdView::setMovement(userCmd,
+            forwardAxis * 450.0f, -sideAxis * 450.0f, verticalAxis * 320.0f);
 
         flyState.velocity = lerpVelocity(*currentVelocity, targetVelocity, smoothing);
         const auto velocityWritten = playerPawn.setVelocity(flyState.velocity);
@@ -220,7 +230,8 @@ private:
         }
     }
 
-    [[nodiscard]] cs2::Vector calculateTargetVelocity(const cs2::Vector& angles) const noexcept
+    [[nodiscard]] cs2::Vector calculateTargetVelocity(const cs2::Vector& angles,
+        float forwardAxis, float sideAxis, float verticalAxis) const noexcept
     {
         const auto pitch = degToRad(angles.x);
         const auto yaw = degToRad(angles.y);
@@ -231,14 +242,6 @@ private:
         const auto cosYaw = fastCos(yaw);
         const cs2::Vector forward{cosPitch * cosYaw, cosPitch * sinYaw, -sinPitch};
         const cs2::Vector right{sinYaw, -cosYaw, 0.0f};
-
-        const auto& input = hookContext.inputState();
-        const auto forwardAxis = static_cast<float>(input.keyDown(sdl3::SDL_SCANCODE_W))
-            - static_cast<float>(input.keyDown(sdl3::SDL_SCANCODE_S));
-        const auto sideAxis = static_cast<float>(input.keyDown(sdl3::SDL_SCANCODE_D))
-            - static_cast<float>(input.keyDown(sdl3::SDL_SCANCODE_A));
-        const auto verticalAxis = static_cast<float>(input.keyDown(sdl3::SDL_SCANCODE_SPACE))
-            - static_cast<float>(input.keyDown(descendKey()));
 
         auto target = forward * (forwardAxis * speed())
             + right * (sideAxis * speed())
