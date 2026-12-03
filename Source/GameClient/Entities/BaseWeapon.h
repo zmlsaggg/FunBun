@@ -80,7 +80,7 @@ public:
         return hookContext.econItemViewOffsets().itemDefinitionIndex.of(itemView()).toOptional();
     }
 
-    void setItemDefinitionIndex(std::int16_t value) const noexcept
+    void setItemDefinitionIndex(std::uint16_t value) const noexcept
     {
         hookContext.econItemViewOffsets().itemDefinitionIndex.of(itemView()) = value;
     }
