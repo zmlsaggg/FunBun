@@ -67,20 +67,28 @@ public:
                 flyState.velocity = {};
                 return;
             }
+            // A respawn creates a new pawn. Never carry the previous pawn's
+            // momentum into the new one.
+            flyState.velocity = {};
             flyState.pawnHandle = pawnHandle;
             flyState.originalMoveType = *originalMoveType;
             flyState.hasOriginalMoveType = true;
         }
 
+        // GetAbsVelocity is an optional pattern. Its absence must not disable
+        // Fly when the independently resolved SetAbsVelocity function exists.
+        // Keep the last commanded velocity as the smoothing origin in that case.
         const auto currentVelocity = playerPawn.velocity();
         const auto eyeAngles = playerPawn.eyeAngles();
-        if (!currentVelocity || !eyeAngles.hasValue()
-            || !isFiniteVector(*currentVelocity) || !isValidEyeAngles(eyeAngles.value())) {
+        if (!eyeAngles.hasValue() || !isValidEyeAngles(eyeAngles.value())) {
             restoreMoveType(playerPawn, flyState);
             flyState.active = false;
             flyState.velocity = {};
             return;
         }
+        const auto startingVelocity = currentVelocity && isFiniteVector(*currentVelocity)
+            ? *currentVelocity
+            : (isFiniteVector(flyState.velocity) ? flyState.velocity : cs2::Vector{});
 
         // MOVETYPE_NOCLIP is 7 in the current CS2 client MoveType_t schema.
         // Change only m_nActualMoveType (the local simulation mode); leave the
@@ -125,7 +133,7 @@ public:
         const auto movementCommandWritten = userCmd && CUserCmdView::setMovement(userCmd,
             forwardAxis * 450.0f, -sideAxis * 450.0f, verticalAxis * 320.0f);
 
-        flyState.velocity = lerpVelocity(*currentVelocity, targetVelocity, smoothing);
+        flyState.velocity = lerpVelocity(startingVelocity, targetVelocity, smoothing);
         const auto velocityWritten = playerPawn.setVelocity(flyState.velocity);
         flyState.active = movementCommandWritten || velocityWritten;
         if (!flyState.active) {
