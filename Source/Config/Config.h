@@ -190,6 +190,27 @@ private:
         } while (parsedBytes != 0 && (conversionState.nestingLevel != 0 || conversionState.indexInNestingLevel[0] != 1));
         
         assert(readBytes == 0 || (conversionState.nestingLevel == 0 && conversionState.indexInNestingLevel[0] == 1));
+
+        // Experimental combat/visual features must never auto-enable on injection.
+        // Apply this after loading the user's config so stale saved values cannot
+        // reactivate Fly, Triggerbot, Anti-Aim, ESP or Glow without an explicit click.
+        state().configVariables.template storeVariableValue<fly_vars::Enabled>(false);
+        state().configVariables.template storeVariableValue<triggerbot_vars::Enabled>(false);
+        state().configVariables.template storeVariableValue<spinbot_vars::Enabled>(false);
+        state().configVariables.template storeVariableValue<wallhack_vars::Enabled>(false);
+        state().configVariables.template storeVariableValue<wallhack_vars::ShowSkeleton>(false);
+        state().configVariables.template storeVariableValue<model_glow_vars::Enabled>(false);
+        state().configVariables.template storeVariableValue<outline_glow_vars::Enabled>(false);
+        state().configVariables.template storeVariableValue<viewmodel_mod_vars::Enabled>(false);
+
+        // Parsing happens at the end of the render callback, after feature
+        // execution for this frame. Resetting before the next frame prevents
+        // these experimental features from applying any loaded state.
+        if constexpr (requires { hookContext.template make<GlowSceneObjects>().clearObjects(); })
+            hookContext.template make<GlowSceneObjects>().clearObjects();
+        if constexpr (requires { hookContext.template make<ClientModeHooks>().restoreGetViewmodelFov(); })
+            hookContext.template make<ClientModeHooks>().restoreGetViewmodelFov();
+
         hookContext.gui().updateFromConfig();
     }
 
