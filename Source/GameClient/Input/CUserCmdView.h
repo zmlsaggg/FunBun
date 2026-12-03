@@ -131,11 +131,11 @@ private:
     static constexpr std::size_t kInputHistoryCapacityOffset = 0x34;
     static constexpr std::size_t kInputHistoryRepOffset = 0x38;
     static constexpr std::size_t kBaseCommandOffset = 0x40;
-    static constexpr std::size_t kBaseViewAnglesOffset = 0x40;
-    static constexpr std::size_t kBaseButtonsOffset = 0x38;
-    static constexpr std::size_t kBaseForwardMoveOffset = 0x50;
-    static constexpr std::size_t kBaseLeftMoveOffset = 0x54;
-    static constexpr std::size_t kBaseUpMoveOffset = 0x58;
+    static constexpr std::size_t kBaseViewAnglesOffset = 0x48;
+    static constexpr std::size_t kBaseButtonsOffset = 0x40;
+    static constexpr std::size_t kBaseForwardMoveOffset = 0x58;
+    static constexpr std::size_t kBaseLeftMoveOffset = 0x5C;
+    static constexpr std::size_t kBaseUpMoveOffset = 0x60;
     static constexpr std::size_t kButtonStateValueOffset = 0x60;
     static constexpr std::size_t kButtonStateChangedOffset = 0x68;
     static constexpr std::size_t kButtonStateProtoHeldOffset = 0x18;
