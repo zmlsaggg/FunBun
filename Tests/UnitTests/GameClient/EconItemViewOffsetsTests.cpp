@@ -60,7 +60,7 @@ TEST(EconItemViewOffsetsTest, ResolvesIdentityFieldsFromClientSchema)
     EXPECT_EQ(offsets.itemDefinitionIndex.of(itemView).valueOr(0), 7);
     EXPECT_EQ(offsets.entityQuality.of(itemView).valueOr(0), 3);
     EXPECT_EQ(offsets.itemId.of(itemView).valueOr(0), 0x1122334455667788ULL);
-    EXPECT_EQ(offsets.itemIdHigh.of(itemView).valueOr(0), -1);
+    EXPECT_EQ(offsets.itemIdHigh.of(itemView).valueOr(0), 0xFFFFFFFFu);
     EXPECT_EQ(offsets.itemIdLow.of(itemView).valueOr(0), 1234);
     EXPECT_EQ(offsets.accountId.of(itemView).valueOr(0), 5678);
     EXPECT_TRUE(offsets.initialized.of(itemView).valueOr(false));
