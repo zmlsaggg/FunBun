@@ -633,6 +633,12 @@ u8R"(
   createDropDown(triggerbotSection, "Reaction delay", 'combat', 'triggerbot_delay', ['Instant', '1 tick', '2 ticks', '3 ticks', '4 ticks']);
   separator(triggerbotSection);
   createOnOffDropDown(triggerbotSection, "Ignore teammates", 'combat', 'triggerbot_ignore_teammates');
+  separator(triggerbotSection);
+  createOnOffDropDown(triggerbotSection, "Ignore flash", 'combat', 'triggerbot_ignore_flash');
+  separator(triggerbotSection);
+  createOnOffDropDown(triggerbotSection, "Only while scoped", 'combat', 'triggerbot_only_scoped');
+  separator(triggerbotSection);
+  createOnOffDropDown(triggerbotSection, "Snipers only", 'combat', 'triggerbot_only_snipers');
   $.CreatePanel('Label', triggerbotSection, 'TriggerbotHint', {
     text: "Fires after the crosshair stays on a valid player for the selected number of ticks.",
     style: "color: #f4d7ed; margin: 8px 0px;"
