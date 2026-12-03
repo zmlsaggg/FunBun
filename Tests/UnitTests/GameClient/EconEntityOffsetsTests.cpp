@@ -63,4 +63,5 @@ TEST(EconEntityOffsetsTest, ReportsIncompleteSchemaInsteadOfAssumingOffsets)
     EXPECT_FALSE(offsets.isFullyResolved());
     EXPECT_FALSE(static_cast<bool>(offsets.fallbackWear));
     EXPECT_TRUE(static_cast<bool>(offsets.fallbackPaintKit));
+    EXPECT_FALSE(schema.fieldOffset("C_EconItemView", "m_nFallbackPaintKit").has_value());
 }
