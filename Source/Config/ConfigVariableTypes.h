@@ -112,6 +112,8 @@ using ConfigVariableTypes = TypeList<
     spinbot_vars::PitchMode,
     triggerbot_vars::Enabled,
     triggerbot_vars::DelayTicks,
+    triggerbot_vars::AimTimeMs,
+    triggerbot_vars::DelayMilliseconds,
     triggerbot_vars::IgnoreTeammates,
     triggerbot_vars::IgnoreFlash,
     triggerbot_vars::OnlyScoped,

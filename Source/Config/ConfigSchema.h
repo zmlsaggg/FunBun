@@ -47,6 +47,8 @@ private:
         configConversion.beginObject(u8"Triggerbot");
         configConversion.boolean(u8"Enabled", loadVariable<triggerbot_vars::Enabled>(), saveVariable<triggerbot_vars::Enabled>());
         configConversion.uint(u8"DelayTicks", loadVariable<triggerbot_vars::DelayTicks>(), saveVariable<triggerbot_vars::DelayTicks>());
+        configConversion.uint(u8"AimTimeMs", loadVariable<triggerbot_vars::AimTimeMs>(), saveVariable<triggerbot_vars::AimTimeMs>());
+        configConversion.uint(u8"DelayMilliseconds", loadVariable<triggerbot_vars::DelayMilliseconds>(), saveVariable<triggerbot_vars::DelayMilliseconds>());
         configConversion.boolean(u8"IgnoreTeammates", loadVariable<triggerbot_vars::IgnoreTeammates>(), saveVariable<triggerbot_vars::IgnoreTeammates>());
         configConversion.boolean(u8"IgnoreFlash", loadVariable<triggerbot_vars::IgnoreFlash>(), saveVariable<triggerbot_vars::IgnoreFlash>());
         configConversion.boolean(u8"OnlyScoped", loadVariable<triggerbot_vars::OnlyScoped>(), saveVariable<triggerbot_vars::OnlyScoped>());
