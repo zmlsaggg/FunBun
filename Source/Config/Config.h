@@ -202,6 +202,7 @@ private:
         state().configVariables.template storeVariableValue<model_glow_vars::Enabled>(false);
         state().configVariables.template storeVariableValue<outline_glow_vars::Enabled>(false);
         state().configVariables.template storeVariableValue<viewmodel_mod_vars::Enabled>(false);
+        state().configVariables.template storeVariableValue<no_scope_inaccuracy_vis_vars::Enabled>(false);
 
         // Parsing happens at the end of the render callback, after feature
         // execution for this frame. Resetting before the next frame prevents
