@@ -196,18 +196,18 @@ protected:
         get<wallhack_vars::ShowHealth>() = true;
         get<skin_changer_vars::Enabled>() = false;
         get<skin_changer_vars::StatTrakEnabled>() = false;
-        get<skin_changer_vars::StatTrakValue>() = 1337;
+        get<skin_changer_vars::StatTrakValue>() = std::uint16_t{1337};
         get<skin_changer_vars::KnifeModelCT>() = KnifeModelSelection::None;
         get<skin_changer_vars::KnifeModelTT>() = KnifeModelSelection::None;
-        get<skin_changer_vars::KnifeSkin>() = 0;
-        get<skin_changer_vars::KnifeSkinWear>() = 10;
-        get<skin_changer_vars::KnifeSkinSeed>() = 0;
-        get<skin_changer_vars::DefaultWear>() = 10;
-        get<skin_changer_vars::DefaultSeed>() = 0;
+        get<skin_changer_vars::KnifeSkin>() = std::uint16_t{0};
+        get<skin_changer_vars::KnifeSkinWear>() = std::uint16_t{10};
+        get<skin_changer_vars::KnifeSkinSeed>() = std::uint16_t{0};
+        get<skin_changer_vars::DefaultWear>() = std::uint16_t{10};
+        get<skin_changer_vars::DefaultSeed>() = std::uint16_t{0};
 #define NS_EXPECT_SKIN_DEFAULTS(base) \
-        get<skin_changer_vars::base>() = 0; \
-        get<skin_changer_vars::base##Wear>() = 10; \
-        get<skin_changer_vars::base##Seed>() = 0;
+        get<skin_changer_vars::base>() = std::uint16_t{0}; \
+        get<skin_changer_vars::base##Wear>() = std::uint16_t{10}; \
+        get<skin_changer_vars::base##Seed>() = std::uint16_t{0};
         NS_SKIN_CHANGER_GUNS(NS_EXPECT_SKIN_DEFAULTS)
 #undef NS_EXPECT_SKIN_DEFAULTS
     }
