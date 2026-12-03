@@ -429,11 +429,15 @@ private:
     template <std::unsigned_integral T>
     [[nodiscard]] static T saturateCast(std::unsigned_integral auto value) noexcept
     {
-        if (value < (std::numeric_limits<T>::min)())
-            return (std::numeric_limits<T>::min)();
-        if (value > (std::numeric_limits<T>::max)())
-            return (std::numeric_limits<T>::max)();
-        return static_cast<T>(value);
+        if constexpr (std::is_same_v<T, bool>) {
+            return value != 0;
+        } else {
+            if (value < (std::numeric_limits<T>::min)())
+                return (std::numeric_limits<T>::min)();
+            if (value > (std::numeric_limits<T>::max)())
+                return (std::numeric_limits<T>::max)();
+            return static_cast<T>(value);
+        }
     }
 
     template <typename ConfigVariable>
