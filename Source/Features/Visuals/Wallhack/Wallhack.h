@@ -307,7 +307,7 @@ private:
         const auto dy = y1 - y0;
         float first = 0.0f;
         float last = 1.0f;
-        const auto clip = [&](float p, float q) mutable noexcept {
+        const auto clip = [&](float p, float q) noexcept {
             if (p == 0.0f)
                 return q >= 0.0f;
             const auto ratio = q / p;
