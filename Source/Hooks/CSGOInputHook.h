@@ -277,7 +277,7 @@ private:
 
         auto* angles = getViewAngles(input, slot);
         if (!angles) return;
-        const float pitch = angles[0];
+        auto pitch = angles[0];
         const float currentYaw = angles[1];
         const float roll = angles[2];
         if (!(pitch >= -90.0f && pitch <= 90.0f)
@@ -297,6 +297,19 @@ private:
             nextYaw = 180.0f;
         } else {
             nextYaw += speed;
+        }
+        switch (std::clamp(configVariables->getVariableValue<spinbot_vars::PitchMode>(), 0, 3)) {
+        case 1:
+            pitch = 89.0f;
+            break;
+        case 2:
+            pitch = -89.0f;
+            break;
+        case 3:
+            pitch = 0.0f;
+            break;
+        default:
+            break;
         }
         float nextAngles[3]{pitch, normalizeYaw(nextYaw), roll};
         setViewAngles(input, slot, nextAngles);
