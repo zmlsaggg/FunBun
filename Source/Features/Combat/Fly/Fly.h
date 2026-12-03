@@ -22,54 +22,87 @@ public:
     {
     }
 
+    void onUnload() const noexcept
+    {
+        auto& flyState = state();
+        auto&& playerPawn = hookContext.activeLocalPlayerPawn();
+        restoreMoveType(playerPawn, flyState);
+        flyState.active = false;
+        flyState.velocity = {};
+    }
+
     void run(void* userCmd = nullptr) const noexcept
     {
         auto& flyState = state();
+        auto&& playerPawn = hookContext.activeLocalPlayerPawn();
+
         if (!enabled()) {
+            restoreMoveType(playerPawn, flyState);
             flyState.active = false;
             flyState.velocity = {};
             return;
         }
 
-        auto&& playerPawn = hookContext.activeLocalPlayerPawn();
         if (!playerPawn || !playerPawn.isAlive().value_or(false)) {
+            restoreMoveType(playerPawn, flyState);
             flyState.active = false;
             flyState.velocity = {};
             return;
         }
 
         if (!playerPawn.absOrigin().hasValue()) {
+            restoreMoveType(playerPawn, flyState);
+            flyState.active = false;
+            flyState.velocity = {};
+            return;
+        }
+
+        // Capture the original movement type once per pawn. If the local pawn
+        // changes (death/respawn), never write the old pawn's state into the new one.
+        const auto pawnHandle = playerPawn.baseEntity().handle().value;
+        if (!flyState.hasOriginalMoveType || flyState.pawnHandle != pawnHandle) {
+            const auto originalMoveType = playerPawn.actualMoveType();
+            if (!originalMoveType || *originalMoveType == kNoClipMoveType) {
+                flyState.active = false;
+                flyState.velocity = {};
+                return;
+            }
+            flyState.pawnHandle = pawnHandle;
+            flyState.originalMoveType = *originalMoveType;
+            flyState.hasOriginalMoveType = true;
+        }
+
+        const auto currentVelocity = playerPawn.velocity();
+        const auto eyeAngles = playerPawn.eyeAngles();
+        if (!currentVelocity || !eyeAngles.hasValue()
+            || !isFiniteVector(*currentVelocity) || !isValidEyeAngles(eyeAngles.value())) {
+            restoreMoveType(playerPawn, flyState);
+            flyState.active = false;
+            flyState.velocity = {};
+            return;
+        }
+
+        // MOVETYPE_NOCLIP is 7 in the current CS2 client MoveType_t schema.
+        // Change only m_nActualMoveType (the local simulation mode); leave the
+        // networked m_MoveType untouched and restore the captured value on disable.
+        if (!playerPawn.setActualMoveType(kNoClipMoveType)) {
+            restoreMoveType(playerPawn, flyState);
             flyState.active = false;
             flyState.velocity = {};
             return;
         }
 
         // Use engine frame time rather than a fixed per-render-frame lerp.
-        // This keeps acceleration consistent at 60/120/240 FPS and clamps
-        // hitches so a long frame cannot produce an abrupt velocity jump.
         const auto rawFrameTime = hookContext.globalVars().frametime().valueOr(1.0f / 60.0f);
         const auto safeFrameTime = rawFrameTime == rawFrameTime && rawFrameTime > 0.0f && rawFrameTime < 1.0f
             ? rawFrameTime
             : (1.0f / 60.0f);
         const auto frameTime = std::clamp(safeFrameTime, 0.001f, 0.05f);
-        // Rational approximation of exponential smoothing; avoids a runtime
-        // expf dependency that breaks Release linking on Linux and Windows.
         const auto response = kAccelerationResponse * frameTime;
         const auto smoothing = response / (1.0f + response);
 
-        // Do not write movement when the required runtime accessors are
-        // unavailable. Falling back to a zero vector would make Fly steer
-        // from an invented origin/direction and could overwrite valid motion.
-        const auto currentVelocity = playerPawn.velocity();
-        const auto eyeAngles = playerPawn.eyeAngles();
-        if (!currentVelocity || !eyeAngles.hasValue()
-            || !isFiniteVector(*currentVelocity) || !isValidEyeAngles(eyeAngles.value())) {
-            flyState.active = false;
-            flyState.velocity = {};
-            return;
-        }
-
         const auto targetVelocity = calculateTargetVelocity(eyeAngles.value());
+        bool movementCommandWritten = false;
         if (userCmd) {
             const auto& input = hookContext.inputState();
             const auto forwardAxis = static_cast<float>(input.keyDown(sdl3::SDL_SCANCODE_W))
@@ -78,14 +111,17 @@ public:
                 - static_cast<float>(input.keyDown(sdl3::SDL_SCANCODE_A));
             const auto verticalAxis = static_cast<float>(input.keyDown(sdl3::SDL_SCANCODE_SPACE))
                 - static_cast<float>(input.keyDown(descendKey()));
-            // CS2 serializes movement as Source movement units, not normalized
-            // [-1, 1] axes. Standard forward/side input reaches +/-450 units.
-            (void)CUserCmdView::setMovement(userCmd,
+            movementCommandWritten = CUserCmdView::setMovement(userCmd,
                 forwardAxis * 450.0f, -sideAxis * 450.0f, verticalAxis * 320.0f);
         }
+
         flyState.velocity = lerpVelocity(*currentVelocity, targetVelocity, smoothing);
-        flyState.active = true;
-        playerPawn.setVelocity(flyState.velocity);
+        const auto velocityWritten = playerPawn.setVelocity(flyState.velocity);
+        flyState.active = movementCommandWritten || velocityWritten;
+        if (!flyState.active) {
+            restoreMoveType(playerPawn, flyState);
+            flyState.velocity = {};
+        }
     }
 
 private:
@@ -94,6 +130,21 @@ private:
     // Produces roughly the old 0.1 interpolation at 60 FPS, but is now
     // time-based instead of depending on how often the render hook runs.
     static constexpr float kAccelerationResponse = 6.3216f;
+
+    static constexpr std::uint8_t kNoClipMoveType = 7;
+
+    void restoreMoveType(auto&& playerPawn, FlyState& flyState) const noexcept
+    {
+        if (!flyState.hasOriginalMoveType)
+            return;
+
+        if (playerPawn && playerPawn.baseEntity().handle().value == flyState.pawnHandle) {
+            const auto currentMoveType = playerPawn.actualMoveType();
+            if (currentMoveType && *currentMoveType == kNoClipMoveType)
+                (void)playerPawn.setActualMoveType(flyState.originalMoveType);
+            flyState.hasOriginalMoveType = false;
+        }
+    }
 
     [[nodiscard]] static constexpr float degToRad(float deg) noexcept
     {
