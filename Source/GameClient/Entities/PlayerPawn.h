@@ -152,9 +152,6 @@ public:
 
         constexpr std::uintptr_t kBoneArrayOffset = 0x80;
         constexpr std::uintptr_t kBoneStride = 0x20;
-        constexpr std::size_t kRequiredBones[]{
-            0, 2, 4, 5, 6, 8, 9, 10, 13, 14, 15, 22, 23, 24, 25, 26, 27
-        };
 
         const auto sceneNodeAddress = reinterpret_cast<std::uintptr_t>(sceneNode.get());
         if (sceneNodeAddress < 0x10000 || sceneNodeAddress % alignof(void*) != 0
