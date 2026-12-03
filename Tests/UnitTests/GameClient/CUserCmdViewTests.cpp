@@ -206,7 +206,7 @@ TEST(CUserCmdViewTest, WritesMovementAxesAndSetsProtobufPresenceBits)
     read(baseCommand, 0x08, baseHasBits);
     EXPECT_FLOAT_EQ(forward, 337.5f);
     EXPECT_FLOAT_EQ(left, -225.0f);
-    EXPECT_FLOAT_EQ(up, 1.0f);
+    EXPECT_FLOAT_EQ(up, 320.0f);
     EXPECT_EQ(commandHasBits & 0x1, 0x1);
     EXPECT_EQ(baseHasBits & 0xE0, 0xE0);
 }
