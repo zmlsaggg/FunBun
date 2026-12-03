@@ -44,7 +44,7 @@ TEST(CUserCmdViewTest, UpdatesBaseAndInputHistoryAngles)
     write(userCmd, 0x34, historyCapacity);
     write(userCmd, 0x38, historyRepPointer);
     write(baseCommand, 0x00, fakeVtable);
-    write(baseCommand, 0x40, baseAnglesPointer);
+    write(baseCommand, 0x48, baseAnglesPointer);
     write(baseAngles, 0x00, fakeVtable);
     write(historyEntry, 0x00, fakeVtable);
     write(historyAngles, 0x00, fakeVtable);
@@ -137,7 +137,7 @@ TEST(CUserCmdViewTest, SetsLegacyAndSerializedAttackButtonState)
     write(userCmd, 0x34, historyCapacity);
     write(userCmd, 0x38, historyRepPointer);
     write(baseCommand, 0x00, fakeVtable);
-    write(baseCommand, 0x38, buttonStatePointer);
+    write(baseCommand, 0x40, buttonStatePointer);
     write(buttonStateMessage, 0x00, fakeVtable);
     write(historyEntry, 0x00, fakeVtable);
     write(historyRep, 0x00, historyAllocated);
@@ -199,9 +199,9 @@ TEST(CUserCmdViewTest, WritesMovementAxesAndSetsProtobufPresenceBits)
     float up{};
     std::uint32_t commandHasBits{};
     std::uint32_t baseHasBits{};
-    read(baseCommand, 0x50, forward);
-    read(baseCommand, 0x54, left);
-    read(baseCommand, 0x58, up);
+    read(baseCommand, 0x58, forward);
+    read(baseCommand, 0x5C, left);
+    read(baseCommand, 0x60, up);
     read(userCmd, 0x20, commandHasBits);
     read(baseCommand, 0x08, baseHasBits);
     EXPECT_FLOAT_EQ(forward, 337.5f);
