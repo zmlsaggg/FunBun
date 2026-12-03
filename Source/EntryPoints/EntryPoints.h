@@ -64,6 +64,7 @@ int SDLHook_PeepEvents(void* events, int numevents, int action, unsigned minType
 
 [[NOINLINE]] void unload(auto& hookContext) noexcept
 {
+    hookContext.template make<Fly>().onUnload();
     hookContext.template make<BombTimer>().onUnload();
     hookContext.template make<DefusingAlert>().onUnload();
     hookContext.template make<PostRoundTimer>().onUnload();
