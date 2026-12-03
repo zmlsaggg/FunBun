@@ -17,6 +17,8 @@ struct EconItemViewOffsets {
         , itemIdLow{resolve(schemaSystem, "m_iItemIDLow")}
         , accountId{resolve(schemaSystem, "m_iAccountID")}
         , initialized{resolve(schemaSystem, "m_bInitialized")}
+        , disallowSOC{resolve(schemaSystem, "m_bDisallowSOC")}
+        , restoreCustomMaterialAfterPrecache{resolve(schemaSystem, "m_bRestoreCustomMaterialAfterPrecache")}
     {
     }
 
@@ -27,11 +29,13 @@ struct EconItemViewOffsets {
     FieldOffset<cs2::C_EconItemView, cs2::C_EconItemView::m_iItemIDLow, std::int32_t> itemIdLow;
     FieldOffset<cs2::C_EconItemView, cs2::C_EconItemView::m_iAccountID, std::int32_t> accountId;
     FieldOffset<cs2::C_EconItemView, cs2::C_EconItemView::m_bInitialized, std::int32_t> initialized;
+    FieldOffset<cs2::C_EconItemView, cs2::C_EconItemView::m_bDisallowSOC, std::int32_t> disallowSOC;
+    FieldOffset<cs2::C_EconItemView, cs2::C_EconItemView::m_bRestoreCustomMaterialAfterPrecache, std::int32_t> restoreCustomMaterialAfterPrecache;
 
     [[nodiscard]] bool isFullyResolved() const noexcept
     {
         return itemDefinitionIndex && entityQuality && itemId && itemIdHigh
-            && itemIdLow && accountId && initialized;
+            && itemIdLow && accountId && initialized && disallowSOC && restoreCustomMaterialAfterPrecache;
     }
 
 private:
