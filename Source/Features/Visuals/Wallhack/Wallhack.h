@@ -198,10 +198,10 @@ private:
             if (!(x == x && y == y))
                 return;
             hasProjectedPoint = true;
-            minX = std::min(minX, x);
-            minY = std::min(minY, y);
-            maxX = std::max(maxX, x);
-            maxY = std::max(maxY, y);
+            minX = x < minX ? x : minX;
+            minY = y < minY ? y : minY;
+            maxX = x > maxX ? x : maxX;
+            maxY = y > maxY ? y : maxY;
         };
 
         for (std::size_t i = 0; i < corners.size(); ++i) {
