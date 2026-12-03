@@ -15,6 +15,7 @@
 #include <Features/Visuals/PlayerInfoInWorld/PlayerInfoInWorldConfigVariables.h>
 #include <Features/Visuals/ViewmodelMod/ViewmodelModConfigVariables.h>
 #include <Features/Visuals/Wallhack/WallhackConfigVariables.h>
+#include <Features/SkinChanger/SkinChangerConfigVariables.h>
 #include <Utils/TypeList.h>
 
 using ConfigVariableTypes = TypeList<
@@ -115,6 +116,11 @@ using ConfigVariableTypes = TypeList<
     triggerbot_vars::IgnoreFlash,
     triggerbot_vars::OnlyScoped,
     triggerbot_vars::OnlySnipers,
+    skin_changer_vars::Enabled,
+    skin_changer_vars::StatTrakEnabled,
+    skin_changer_vars::StatTrakValue,
+    skin_changer_vars::DefaultWear,
+    skin_changer_vars::DefaultSeed,
     wallhack_vars::Enabled,
     wallhack_vars::ShowEnemies,
     wallhack_vars::ShowTeammates,

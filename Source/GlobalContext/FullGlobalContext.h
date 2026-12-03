@@ -17,6 +17,7 @@
 #include <Features/Sound/Details/SoundWatcher.h>
 #include <Features/Common/InWorldPanelsState.h>
 #include <Features/FeaturesStates.h>
+#include <Features/SkinChanger/SkinChangerState.h>
 #include <Features/Visuals/ModelGlow/Preview/PlayerModelGlowPreviewState.h>
 #include <Features/Visuals/ModelGlow/Preview/WeaponModelGlowPreviewState.h>
 #include <Features/Visuals/PlayerInfoInWorld/PlayerInfoPanelCachePerHookState.h>
@@ -98,6 +99,7 @@ struct FullGlobalContext {
     sdl3::SDL_GetKeyboardState* sdlGetKeyboardState{};
     SoundWatcherState soundWatcherState;
     FeaturesStates featuresStates;
+    SkinChangerState skinChangerState;
     PanoramaGuiState panoramaGuiState;
     BombStatusPanelState bombStatusPanelState;
     InWorldPanelsState inWorldPanelsState;
