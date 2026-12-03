@@ -119,8 +119,19 @@ using ConfigVariableTypes = TypeList<
     skin_changer_vars::Enabled,
     skin_changer_vars::StatTrakEnabled,
     skin_changer_vars::StatTrakValue,
+    skin_changer_vars::KnifeModelCT,
+    skin_changer_vars::KnifeModelTT,
+    skin_changer_vars::KnifeSkin,
+    skin_changer_vars::KnifeSkinWear,
+    skin_changer_vars::KnifeSkinSeed,
     skin_changer_vars::DefaultWear,
     skin_changer_vars::DefaultSeed,
+#define SKIN_CHANGER_GUN_CONFIG_TYPES(base) \
+    skin_changer_vars::base, \
+    skin_changer_vars::base##Wear, \
+    skin_changer_vars::base##Seed,
+    NS_SKIN_CHANGER_GUNS(SKIN_CHANGER_GUN_CONFIG_TYPES)
+#undef SKIN_CHANGER_GUN_CONFIG_TYPES
     wallhack_vars::Enabled,
     wallhack_vars::ShowEnemies,
     wallhack_vars::ShowTeammates,

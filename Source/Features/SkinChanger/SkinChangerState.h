@@ -65,13 +65,9 @@ public:
                 return;
             }
         }
-        for (auto& entry : entries) {
-            if (!entry.tracked) {
-                entry = Entry{handle, paintKit, seed, wearPermille, statTrak,
-                    paintKit, seed, wearPermille, true};
-                return;
-            }
-        }
+        // Do not create an applied entry without a previously captured original
+        // state. Otherwise a late first application would incorrectly treat the
+        // modified values as the restore target.
     }
 
     template <typename IsEntityHandleAlive>
