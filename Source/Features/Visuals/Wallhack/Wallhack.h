@@ -135,8 +135,10 @@ private:
         // before projection; adding mins/maxs directly to absOrigin produces a
         // box that slides sideways whenever the player turns.
         const auto yawRadians = angles->y * 0.01745329251994329577f;
-        const auto sinYaw = std::sin(yawRadians);
-        const auto cosYaw = std::cos(yawRadians);
+        // Use the double overload: MSVC's float overload emitted sinf/cosf
+        // references that this DLL project does not link in Release builds.
+        const auto sinYaw = static_cast<float>(std::sin(static_cast<double>(yawRadians)));
+        const auto cosYaw = static_cast<float>(std::cos(static_cast<double>(yawRadians)));
         const auto worldCorner = [&](float x, float y, float z) noexcept {
             return origin + cs2::Vector{
                 x * cosYaw - y * sinYaw,
