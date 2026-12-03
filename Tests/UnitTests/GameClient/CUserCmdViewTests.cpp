@@ -159,7 +159,7 @@ TEST(CUserCmdViewTest, SetsLegacyAndSerializedAttackButtonState)
     read(buttonStateMessage, 0x18, serializedButtons);
     read(buttonStateMessage, 0x20, serializedChanged);
     read(baseCommand, 0x08, baseHasBits);
-    read(buttonStateMessage, 0x10, buttonHasBits);
+    read(buttonStateMessage, 0x08, buttonHasBits);
     read(userCmd, 0x4C, attackHistoryIndex);
 
     EXPECT_EQ(liveButtons & 1, 1);
