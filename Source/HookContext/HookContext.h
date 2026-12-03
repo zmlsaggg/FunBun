@@ -240,6 +240,11 @@ struct HookContext {
         return fullGlobalContext.schemaSystem;
     }
 
+    [[nodiscard]] const EconEntityOffsets& econEntityOffsets() const noexcept
+    {
+        return fullGlobalContext.econEntityOffsets;
+    }
+
     [[nodiscard]] auto config() noexcept
     {
         return Config{*this};

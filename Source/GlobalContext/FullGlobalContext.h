@@ -18,6 +18,7 @@
 #include <Features/Common/InWorldPanelsState.h>
 #include <Features/FeaturesStates.h>
 #include <Features/SkinChanger/SkinChangerState.h>
+#include <GameClient/Econ/EconEntityOffsets.h>
 #include <Features/Visuals/ModelGlow/Preview/PlayerModelGlowPreviewState.h>
 #include <Features/Visuals/ModelGlow/Preview/WeaponModelGlowPreviewState.h>
 #include <Features/Visuals/PlayerInfoInWorld/PlayerInfoPanelCachePerHookState.h>
@@ -52,7 +53,7 @@ struct FullGlobalContext {
         DynamicLibrary clientDLL, DynamicLibrary panoramaDLL, const MemoryPatterns& memoryPatterns,
         Tier0Dll tier0Dll, CSGOInputCreateMoveCallback createMoveCallback,
         CSGOInputUserCmdCallback userCmdCallback) noexcept
-         : worldRendererDLL{WorldRendererDll{}}, schemaSystem{DynamicLibrary{cs2::SCHEMASYSTEM_DLL}}, patternSearchResults{memoryPatterns}
+         : worldRendererDLL{WorldRendererDll{}}, schemaSystem{DynamicLibrary{cs2::SCHEMASYSTEM_DLL}}, econEntityOffsets{schemaSystem}, patternSearchResults{memoryPatterns}
         , fileNameSymbolTableState{tier0Dll}
         , memAllocState{tier0Dll}
         , stylePropertySymbolsAndVMTs{StylePropertySymbolMap{patternSearchResults.get<PointerToStylePropertySymbols>()}, VmtFinder{panoramaDLL.getVmtFinderParams()}}
@@ -86,6 +87,7 @@ struct FullGlobalContext {
     OsirisDirectoryPath osirisDirectoryPath;
     WorldRendererDll worldRendererDLL;
     SchemaSystem schemaSystem;
+    EconEntityOffsets econEntityOffsets;
     ConfigState configState;
     AllMemoryPatternSearchResults patternSearchResults;
     FileNameSymbolTableState fileNameSymbolTableState;

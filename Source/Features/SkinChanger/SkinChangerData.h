@@ -10,7 +10,8 @@
 
 class SkinChangerData {
 public:
-    [[nodiscard]] static std::optional<int> configuredPaintKitId(cs2::ItemDefinitionIndex weapon) noexcept
+    template <typename HookContext>
+    [[nodiscard]] static std::optional<int> configuredPaintKitId(HookContext& hookContext, cs2::ItemDefinitionIndex weapon) noexcept
     {
         switch (weapon) {
         case cs2::ItemDefinitionIndex::M4A4: return static_cast<int>(GET_CONFIG_VAR(skin_changer_vars::M4A4Skin));
@@ -51,7 +52,8 @@ public:
         }
     }
 
-    [[nodiscard]] static std::pair<int, int> configuredWearAndSeed(cs2::ItemDefinitionIndex weapon) noexcept
+    template <typename HookContext>
+    [[nodiscard]] static std::pair<int, int> configuredWearAndSeed(HookContext& hookContext, cs2::ItemDefinitionIndex weapon) noexcept
     {
         switch (weapon) {
         case cs2::ItemDefinitionIndex::M4A4: return {GET_CONFIG_VAR(skin_changer_vars::M4A4SkinWear), GET_CONFIG_VAR(skin_changer_vars::M4A4SkinSeed)};
@@ -128,12 +130,14 @@ public:
         return resolveKnifeModel(GET_CONFIG_VAR(skin_changer_vars::KnifeModelCT));
     }
 
-    [[nodiscard]] static int configuredKnifePaintKitId() noexcept
+    template <typename HookContext>
+    [[nodiscard]] static int configuredKnifePaintKitId(HookContext& hookContext) noexcept
     {
         return static_cast<int>(GET_CONFIG_VAR(skin_changer_vars::KnifeSkin));
     }
 
-    [[nodiscard]] static std::pair<int, int> configuredKnifeWearAndSeed() noexcept
+    template <typename HookContext>
+    [[nodiscard]] static std::pair<int, int> configuredKnifeWearAndSeed(HookContext& hookContext) noexcept
     {
         return {GET_CONFIG_VAR(skin_changer_vars::KnifeSkinWear), GET_CONFIG_VAR(skin_changer_vars::KnifeSkinSeed)};
     }

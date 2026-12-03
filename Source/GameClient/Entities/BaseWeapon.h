@@ -4,6 +4,7 @@
 
 #include <CS2/Classes/Entities/C_CSWeaponBase.h>
 #include <CS2/Classes/CCSWeaponBaseVData.h>
+#include <CS2/Classes/Entities/C_EconEntity.h>
 #include <MemoryPatterns/PatternTypes/WeaponPatternTypes.h>
 #include <MemoryPatterns/PatternTypes/WeaponVDataPatternTypes.h>
 #include "BaseEntity.h"
@@ -62,6 +63,56 @@ public:
     [[nodiscard]] auto clipAmmo() const noexcept
     {
         return hookContext.patternSearchResults().template get<OffsetToClipAmmo>().of(baseWeapon).toOptional();
+    }
+
+    // Fallback econ attributes are resolved from the live client schema rather
+    // than fixed offsets, so game updates cannot silently shift these writes.
+    [[nodiscard]] auto paintKit() const noexcept
+    {
+        const auto econEntity = reinterpret_cast<cs2::C_EconEntity*>(baseWeapon);
+        return hookContext.econEntityOffsets().fallbackPaintKit.of(econEntity).toOptional();
+    }
+
+    void setPaintKit(std::int32_t value) const noexcept
+    {
+        const auto econEntity = reinterpret_cast<cs2::C_EconEntity*>(baseWeapon);
+        hookContext.econEntityOffsets().fallbackPaintKit.of(econEntity) = value;
+    }
+
+    [[nodiscard]] auto seed() const noexcept
+    {
+        const auto econEntity = reinterpret_cast<cs2::C_EconEntity*>(baseWeapon);
+        return hookContext.econEntityOffsets().fallbackSeed.of(econEntity).toOptional();
+    }
+
+    void setSeed(std::int32_t value) const noexcept
+    {
+        const auto econEntity = reinterpret_cast<cs2::C_EconEntity*>(baseWeapon);
+        hookContext.econEntityOffsets().fallbackSeed.of(econEntity) = value;
+    }
+
+    [[nodiscard]] auto wear() const noexcept
+    {
+        const auto econEntity = reinterpret_cast<cs2::C_EconEntity*>(baseWeapon);
+        return hookContext.econEntityOffsets().fallbackWear.of(econEntity).toOptional();
+    }
+
+    void setWear(float value) const noexcept
+    {
+        const auto econEntity = reinterpret_cast<cs2::C_EconEntity*>(baseWeapon);
+        hookContext.econEntityOffsets().fallbackWear.of(econEntity) = value;
+    }
+
+    [[nodiscard]] auto statTrak() const noexcept
+    {
+        const auto econEntity = reinterpret_cast<cs2::C_EconEntity*>(baseWeapon);
+        return hookContext.econEntityOffsets().fallbackStatTrak.of(econEntity).toOptional();
+    }
+
+    void setStatTrak(std::int32_t value) const noexcept
+    {
+        const auto econEntity = reinterpret_cast<cs2::C_EconEntity*>(baseWeapon);
+        hookContext.econEntityOffsets().fallbackStatTrak.of(econEntity) = value;
     }
 
     [[nodiscard]] auto getSceneObjectUpdater() const noexcept
