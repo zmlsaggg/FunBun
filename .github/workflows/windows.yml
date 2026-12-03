@@ -21,6 +21,12 @@ jobs:
         os: [windows-2022, windows-2025]
         toolset: [ClangCL, MSVC]
         configuration: [Debug, Release]
+        # VS 2022's bundled Clang 19 intermittently exhausts memory while
+        # MSBuild compiles the large pattern registry in Debug/Release.
+        # ClangCL remains covered on both Windows images by the CMake matrix.
+        exclude:
+          - os: windows-2022
+            toolset: ClangCL
     steps:
     - uses: actions/checkout@v7
     - name: Add msbuild to PATH
