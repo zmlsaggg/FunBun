@@ -50,6 +50,15 @@ public:
         return true;
     }
 
+    // Read the live CInButtonState on CUserCmd. This is the input state
+    // consumed by the engine for this exact command, not the UI/SDL key cache.
+    [[nodiscard]] static bool getButtons(void* userCmd, std::uint64_t& buttons) noexcept
+    {
+        if (!isPlausibleObject(userCmd) || !readAt(userCmd, kButtonStateValueOffset, buttons))
+            return false;
+        return true;
+    }
+
     [[nodiscard]] static bool setAttack(void* userCmd) noexcept
     {
         void* baseCommand{};
