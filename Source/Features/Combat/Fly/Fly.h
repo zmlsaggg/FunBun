@@ -22,6 +22,15 @@ public:
     {
     }
 
+    void onUnload() const noexcept
+    {
+        auto& flyState = state();
+        auto&& playerPawn = hookContext.activeLocalPlayerPawn();
+        restoreMoveType(playerPawn, flyState);
+        flyState.active = false;
+        flyState.velocity = {};
+    }
+
     void run(void* userCmd = nullptr) const noexcept
     {
         auto& flyState = state();
