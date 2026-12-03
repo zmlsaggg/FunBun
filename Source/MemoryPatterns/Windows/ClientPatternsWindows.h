@@ -24,7 +24,7 @@ struct ClientPatterns {
             .template addPattern<CSGOInputCreateMoveFunction, CodePattern{"85 D2 0F 85 ? ? ? ? 48 8B C4 44 88 40 18 89"}>()
             // Separate command-building entry point; callback receives the live CUserCmd pointer.
             .template addPattern<CSGOInputCreateMoveUserCmdFunction, CodePattern{"48 8B C4 4C 89 40 ? 48 89 48 ? 55 53 57"}>()
-            .template addPattern<CSGOInputSetViewAnglesFunction, CodePattern{"85 D2 75 ? 48 63 81 50 0B 00 00 F2 41 0F 10 00"}>()
+            .template addPattern<CSGOInputSetViewAnglesFunction, CodePattern{"85 D2 75 ? 48 63 81 ? ? ? ? F2 41 0F 10 00"}>()
             .template addPattern<CSGOInputGetViewAnglesFunction, CodePattern{"4C 8B C1 85 D2 74 08 48 8D 05 ? ? ? ? C3"}>()
             // Candidate CUserCmd accessors (validated against the current SDK donor; runtime use still requires pointer/layout checks).
             .template addPattern<GetUserCmdManagerFunction, CodePattern{"41 56 41 57 48 83 EC ? 48 8D 54 24"}>()
