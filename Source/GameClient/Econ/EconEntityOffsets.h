@@ -10,13 +10,15 @@
 // has been resolved.
 struct EconEntityOffsets {
     explicit EconEntityOffsets(auto&& schemaSystem) noexcept
-        : fallbackPaintKit{resolve(schemaSystem, "m_nFallbackPaintKit")}
+        : attributeManager{resolve(schemaSystem, "m_AttributeManager")}
+        , fallbackPaintKit{resolve(schemaSystem, "m_nFallbackPaintKit")}
         , fallbackSeed{resolve(schemaSystem, "m_nFallbackSeed")}
         , fallbackWear{resolve(schemaSystem, "m_flFallbackWear")}
         , fallbackStatTrak{resolve(schemaSystem, "m_nFallbackStatTrak")}
     {
     }
 
+    FieldOffset<cs2::C_EconEntity, cs2::C_EconEntity::m_AttributeManager, std::int32_t> attributeManager;
     FieldOffset<cs2::C_EconEntity, cs2::C_EconEntity::m_nFallbackPaintKit, std::int32_t> fallbackPaintKit;
     FieldOffset<cs2::C_EconEntity, cs2::C_EconEntity::m_nFallbackSeed, std::int32_t> fallbackSeed;
     FieldOffset<cs2::C_EconEntity, cs2::C_EconEntity::m_flFallbackWear, std::int32_t> fallbackWear;
@@ -24,7 +26,7 @@ struct EconEntityOffsets {
 
     [[nodiscard]] bool isFullyResolved() const noexcept
     {
-        return fallbackPaintKit && fallbackSeed && fallbackWear && fallbackStatTrak;
+        return attributeManager && fallbackPaintKit && fallbackSeed && fallbackWear && fallbackStatTrak;
     }
 
 private:
