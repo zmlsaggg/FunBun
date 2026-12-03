@@ -259,6 +259,11 @@ public:
         setStyleProperty(propertyFactory().transform3D(transforms));
     }
 
+    void setTransform3DMatrix(const cs2::VMatrix& matrix) const noexcept
+    {
+        setStyleProperty(propertyFactory().transform3DMatrix(matrix));
+    }
+
     void setBorder(cs2::CUILength width, cs2::Color color) const noexcept
     {
         setStyleProperty(propertyFactory().border(width, color));

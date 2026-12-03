@@ -336,6 +336,32 @@ struct PanelStylePropertyFactory {
         return {};
     }
 
+    // The matrix is already composed by the caller. Mark it clean so
+    // Panorama uses the supplied matrix instead of rebuilding it from a
+    // transform-object list.
+    [[nodiscard]] std::optional<cs2::CStylePropertyTransform3D> transform3DMatrix(const cs2::VMatrix& matrix) const noexcept
+    {
+        const auto vmt = symbolsAndVMTs.getVmt<cs2::CStylePropertyTransform3D>();
+        const auto symbol = symbolsAndVMTs.getSymbol<cs2::CStylePropertyTransform3D>();
+        if (vmt && symbol.isValid()) {
+            cs2::CUtlVector<cs2::CTransform3D*> transforms{};
+            transforms.growSize = 1;
+            return cs2::CStylePropertyTransform3D{
+                .vmt = vmt,
+                .m_symPropertyName = symbol,
+                .m_bDisallowTransition = false,
+                .transforms = transforms,
+                .cachedParentWidth = 0.0f,
+                .cachedParentHeight = 0.0f,
+                .dirty = false,
+                .matrix = matrix,
+                .interpolated = false,
+                .fullySet = true
+            };
+        }
+        return {};
+    }
+
     [[nodiscard]] std::optional<cs2::CStylePropertyBorder> border(cs2::CUILength width, cs2::Color color) const noexcept
     {
         const auto vmt = symbolsAndVMTs.getVmt<cs2::CStylePropertyBorder>();

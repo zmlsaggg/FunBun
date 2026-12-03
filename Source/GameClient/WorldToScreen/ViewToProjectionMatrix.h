@@ -12,6 +12,17 @@ public:
     {
     }
 
+    [[nodiscard]] float getAspectRatio() const noexcept
+    {
+        if (matrix()) {
+            const auto horizontalScale = matrix()->m[0][0];
+            const auto verticalScale = matrix()->m[1][1];
+            if (horizontalScale > 0.001f && verticalScale > 0.001f)
+                return verticalScale / horizontalScale;
+        }
+        return cs2::kDefaultAspectRatio;
+    }
+
     [[nodiscard]] float getFovScale() const noexcept
     {
         if (matrix())
