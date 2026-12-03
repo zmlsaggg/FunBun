@@ -236,15 +236,35 @@ public:
             || *collisionOffset > 0x100000 || *minsOffset > 0x100000 || *maxsOffset > 0x100000)
             return std::nullopt;
 
+        const auto pawnAddress = reinterpret_cast<std::uintptr_t>(playerPawn);
+        const auto collisionFieldOffset = static_cast<std::uintptr_t>(*collisionOffset);
+        if (pawnAddress < 0x10000 || collisionFieldOffset > UINTPTR_MAX - pawnAddress)
+            return std::nullopt;
+
+        const auto collisionFieldAddress = pawnAddress + collisionFieldOffset;
+        if (!isReadableRange(collisionFieldAddress, sizeof(void*)))
+            return std::nullopt;
+
         void* collision{};
-        std::memcpy(&collision, reinterpret_cast<const std::byte*>(playerPawn) + *collisionOffset, sizeof(collision));
-        const auto address = reinterpret_cast<std::uintptr_t>(collision);
-        if (address < 0x10000 || address % alignof(void*) != 0)
+        std::memcpy(&collision, reinterpret_cast<const void*>(collisionFieldAddress), sizeof(collision));
+        const auto collisionAddress = reinterpret_cast<std::uintptr_t>(collision);
+        if (collisionAddress < 0x10000 || collisionAddress % alignof(void*) != 0)
+            return std::nullopt;
+
+        const auto minsFieldOffset = static_cast<std::uintptr_t>(*minsOffset);
+        const auto maxsFieldOffset = static_cast<std::uintptr_t>(*maxsOffset);
+        if (minsFieldOffset > UINTPTR_MAX - collisionAddress || maxsFieldOffset > UINTPTR_MAX - collisionAddress)
+            return std::nullopt;
+
+        const auto minsAddress = collisionAddress + minsFieldOffset;
+        const auto maxsAddress = collisionAddress + maxsFieldOffset;
+        if (!isReadableRange(minsAddress, sizeof(cs2::Vector))
+            || !isReadableRange(maxsAddress, sizeof(cs2::Vector)))
             return std::nullopt;
 
         CollisionBounds bounds{};
-        std::memcpy(&bounds.mins, reinterpret_cast<const std::byte*>(collision) + *minsOffset, sizeof(bounds.mins));
-        std::memcpy(&bounds.maxs, reinterpret_cast<const std::byte*>(collision) + *maxsOffset, sizeof(bounds.maxs));
+        std::memcpy(&bounds.mins, reinterpret_cast<const void*>(minsAddress), sizeof(bounds.mins));
+        std::memcpy(&bounds.maxs, reinterpret_cast<const void*>(maxsAddress), sizeof(bounds.maxs));
         if (!isValidBounds(bounds))
             return std::nullopt;
         return bounds;
@@ -336,6 +356,19 @@ public:
     }
 
 private:
+    [[nodiscard]] static bool isReadableRange(std::uintptr_t address, std::size_t size) noexcept
+    {
+        if (size == 0 || address < 0x10000 || size > UINTPTR_MAX - address)
+            return false;
+#if defined(_WIN64)
+        return PlatformMemory::isMemoryReadableRange(address, size);
+#else
+        // LinuxMemory currently has no range-query implementation. Fail closed
+        // rather than dereferencing an unverified entity pointer.
+        return false;
+#endif
+    }
+
     [[nodiscard]] static bool isValidBonePosition(const cs2::Vector& position) noexcept
     {
         const auto valid = [](float value) noexcept {
