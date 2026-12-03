@@ -162,7 +162,7 @@ public:
             return std::nullopt;
 
         const auto address = sceneNodeAddress + fieldOffset;
-        if (!PlatformMemory::isMemoryReadableRange(address, sizeof(cs2::Vector)))
+        if (!isReadableRange(address, sizeof(cs2::Vector)))
             return std::nullopt;
 
         cs2::Vector angles{};
