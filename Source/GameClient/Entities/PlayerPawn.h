@@ -163,10 +163,8 @@ public:
 
         const auto boneArrayFieldAddress = sceneNodeAddress
             + static_cast<std::uintptr_t>(*modelStateOffset) + kBoneArrayOffset;
-        for (std::size_t byte = 0; byte < sizeof(void*); ++byte) {
-            if (!PlatformMemory::isMemoryReadable(boneArrayFieldAddress + byte))
-                return std::nullopt;
-        }
+        if (!PlatformMemory::isMemoryReadableRange(boneArrayFieldAddress, sizeof(void*)))
+            return std::nullopt;
 
         void* boneArray{};
         std::memcpy(&boneArray, reinterpret_cast<const void*>(boneArrayFieldAddress), sizeof(boneArray));
@@ -174,16 +172,10 @@ public:
         if (boneArrayAddress < 0x10000 || boneArrayAddress % alignof(void*) != 0)
             return std::nullopt;
 
-        for (const auto boneIndex : kRequiredBones) {
-            const auto boneOffset = boneIndex * kBoneStride;
-            if (boneOffset > UINTPTR_MAX - boneArrayAddress)
-                return std::nullopt;
-            const auto boneAddress = boneArrayAddress + boneOffset;
-            for (std::size_t byte = 0; byte < sizeof(cs2::Vector); ++byte) {
-                if (!PlatformMemory::isMemoryReadable(boneAddress + byte))
-                    return std::nullopt;
-            }
-        }
+        constexpr auto kBoneReadRange = 27 * kBoneStride + sizeof(cs2::Vector);
+        if (kBoneReadRange > UINTPTR_MAX - boneArrayAddress
+            || !PlatformMemory::isMemoryReadableRange(boneArrayAddress, kBoneReadRange))
+            return std::nullopt;
 
         return reinterpret_cast<const std::byte*>(boneArray);
 #endif
@@ -195,13 +187,6 @@ public:
             return std::nullopt;
 
         constexpr std::size_t kBoneStride = 0x20;
-#if defined(_WIN64)
-        const auto address = reinterpret_cast<std::uintptr_t>(boneArray + boneIndex * kBoneStride);
-        for (std::size_t byte = 0; byte < sizeof(cs2::Vector); ++byte) {
-            if (!PlatformMemory::isMemoryReadable(address + byte))
-                return std::nullopt;
-        }
-#endif
         cs2::Vector position{};
         std::memcpy(&position, boneArray + boneIndex * kBoneStride, sizeof(position));
         if (!isValidBonePosition(position))
