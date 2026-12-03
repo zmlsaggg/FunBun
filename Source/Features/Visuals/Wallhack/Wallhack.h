@@ -114,6 +114,25 @@ private:
         panel.updatePosition(position);
     }
 
+    [[nodiscard]] static float fastSin(float angle) noexcept
+    {
+        constexpr float pi = 3.14159265358979f;
+        constexpr float twoPi = 6.28318530717959f;
+        if (angle > pi)
+            angle -= twoPi;
+        if (angle < -pi)
+            angle += twoPi;
+        const auto sign = angle < 0.0f ? -1.0f : 1.0f;
+        const auto x = angle * sign;
+        const auto parabola = (4.0f / pi) * x - (4.0f / (pi * pi)) * x * x;
+        return sign * (parabola + 0.225f * (parabola * parabola - parabola));
+    }
+
+    [[nodiscard]] static float fastCos(float angle) noexcept
+    {
+        return fastSin(angle + 1.57079632679489661923f);
+    }
+
     void drawBox(auto&& playerPawn, const cs2::Vector& origin, auto& player) const noexcept
     {
         const auto collisionBounds = playerPawn.collisionBounds();
@@ -124,15 +143,36 @@ private:
         }
         const auto& mins = collisionBounds->mins;
         const auto& maxs = collisionBounds->maxs;
+        const auto angles = playerPawn.absAngles();
+        if (!angles) {
+            hideBox(player);
+            return;
+        }
+
+        // Collision bounds are local to the entity. Apply the live absolute yaw
+        // before projection; adding mins/maxs directly to absOrigin produces a
+        // box that slides sideways whenever the player turns.
+        const auto yawRadians = angles->y * 0.01745329251994329577f;
+        // This DLL intentionally links without the CRT math library. Use
+        // the same bounded polynomial approximation as Fly instead of sin/cos.
+        const auto sinYaw = fastSin(yawRadians);
+        const auto cosYaw = fastCos(yawRadians);
+        const auto worldCorner = [&](float x, float y, float z) noexcept {
+            return origin + cs2::Vector{
+                x * cosYaw - y * sinYaw,
+                x * sinYaw + y * cosYaw,
+                z
+            };
+        };
         const std::array<cs2::Vector, 8> corners{
-            origin + cs2::Vector{mins.x, mins.y, mins.z},
-            origin + cs2::Vector{maxs.x, mins.y, mins.z},
-            origin + cs2::Vector{mins.x, maxs.y, mins.z},
-            origin + cs2::Vector{maxs.x, maxs.y, mins.z},
-            origin + cs2::Vector{mins.x, mins.y, maxs.z},
-            origin + cs2::Vector{maxs.x, mins.y, maxs.z},
-            origin + cs2::Vector{mins.x, maxs.y, maxs.z},
-            origin + cs2::Vector{maxs.x, maxs.y, maxs.z}
+            worldCorner(mins.x, mins.y, mins.z),
+            worldCorner(maxs.x, mins.y, mins.z),
+            worldCorner(mins.x, maxs.y, mins.z),
+            worldCorner(maxs.x, maxs.y, mins.z),
+            worldCorner(mins.x, mins.y, maxs.z),
+            worldCorner(maxs.x, mins.y, maxs.z),
+            worldCorner(mins.x, maxs.y, maxs.z),
+            worldCorner(maxs.x, maxs.y, maxs.z)
         };
 
         auto&& converter = hookContext.template make<WorldToClipSpaceConverter>();

@@ -143,6 +143,38 @@ public:
         return true;
     }
 
+    [[nodiscard]] std::optional<cs2::Vector> absAngles() const noexcept
+    {
+        if (!playerPawn)
+            return std::nullopt;
+
+        auto&& sceneNode = baseEntity().gameSceneNode();
+        if (!sceneNode)
+            return std::nullopt;
+
+        const auto offset = hookContext.schemaSystem().fieldOffset("CGameSceneNode", "m_angAbsRotation");
+        if (!offset || *offset < 0 || *offset > 0x100000)
+            return std::nullopt;
+
+        const auto sceneNodeAddress = reinterpret_cast<std::uintptr_t>(sceneNode.get());
+        const auto fieldOffset = static_cast<std::uintptr_t>(*offset);
+        if (sceneNodeAddress < 0x10000 || fieldOffset > UINTPTR_MAX - sceneNodeAddress)
+            return std::nullopt;
+
+        const auto address = sceneNodeAddress + fieldOffset;
+        if (!isReadableRange(address, sizeof(cs2::Vector)))
+            return std::nullopt;
+
+        cs2::Vector angles{};
+        std::memcpy(&angles, reinterpret_cast<const void*>(address), sizeof(angles));
+        const auto valid = [](float value) noexcept {
+            return value == value && value >= -360.0f && value <= 360.0f;
+        };
+        if (!valid(angles.x) || !valid(angles.y) || !valid(angles.z))
+            return std::nullopt;
+        return angles;
+    }
+
     [[nodiscard]] std::optional<std::int32_t> entityIndexUnderCrosshair() const noexcept
     {
         if (!playerPawn)
