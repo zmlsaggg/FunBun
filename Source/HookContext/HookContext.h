@@ -21,6 +21,7 @@
 #include <SDL/SdlFunctions.h>
 #include <GameClient/Panorama/PanoramaTransformFactory.h>
 
+class SkinChangerState;
 struct BombStatusPanelState;
 struct FeaturesStates;
 struct PanoramaGuiState;
@@ -53,6 +54,11 @@ struct HookContext {
     [[nodiscard]] SoundWatcherState& soundWatcherState() const noexcept
     {
         return fullGlobalContext.soundWatcherState;
+    }
+
+    [[nodiscard]] SkinChangerState& skinChangerState() const noexcept
+    {
+        return fullGlobalContext.skinChangerState;
     }
 
     [[nodiscard]] BombStatusPanelState& bombStatusPanelState() const noexcept
