@@ -31,7 +31,8 @@ public:
     // protobuf fields, so the parent and leaf presence bits must be set too.
     [[nodiscard]] static bool setMovement(void* userCmd, float forward, float left, float up) noexcept
     {
-        if (!validMovement(forward) || !validMovement(left) || !validMovement(up))
+        if (!validMovement(forward, kMaxForwardMove) || !validMovement(left, kMaxLeftMove)
+            || !validMovement(up, kMaxUpMove))
             return false;
 
         void* baseCommand{};
@@ -82,11 +83,10 @@ public:
             || !writeAt(buttonStateMessage, kButtonStateProtoChangedOffset, serializedChanged | kAttackButton))
             return false;
 
-        // CSGOUserCmdPB must advertise every field touched by this command:
-        // base, input_history, and attack1_start_history_index. Setting only
-        // the leaf field bit leaves the parent messages absent during protobuf serialization.
+        // input_history is a repeated protobuf field and has no presence bit.
+        // Attack1's actual CSGOUserCmdPB bit is 0x08 (not the left-hand bit).
         setBits(userCmd, kCsgoUserCmdHasBitsOffset,
-            kCsgoUserCmdBaseHasBit | kCsgoUserCmdInputHistoryHasBit | kCsgoUserCmdAttack1HistoryIndexHasBit);
+            kCsgoUserCmdBaseHasBit | kCsgoUserCmdAttack1HistoryIndexHasBit);
         setBits(baseCommand, kProtoHasBitsOffset, kBaseButtonsHasBit);
         setBits(buttonStateMessage, kProtoHasBitsOffset, kButtonStateProtoHasBits);
         return true;
@@ -114,8 +114,6 @@ public:
 
         setBits(baseCommand, kProtoHasBitsOffset, kBaseViewAnglesHasBit);
         setBits(userCmd, kCsgoUserCmdHasBitsOffset, kCsgoUserCmdBaseHasBit);
-        if (historyAngleCount != 0)
-            setBits(userCmd, kCsgoUserCmdHasBitsOffset, kCsgoUserCmdInputHistoryHasBit);
         for (std::size_t i = 0; i < historyAngleCount; ++i) {
             setBits(historyAngles[i].entry, kProtoHasBitsOffset, kHistoryViewAnglesHasBit);
             if (!writeAngles(historyAngles[i].angles, angles))
@@ -135,28 +133,30 @@ private:
     static constexpr std::size_t kBaseCommandOffset = 0x40;
     static constexpr std::size_t kBaseViewAnglesOffset = 0x40;
     static constexpr std::size_t kBaseButtonsOffset = 0x38;
-    static constexpr std::size_t kBaseForwardMoveOffset = 0x48;
-    static constexpr std::size_t kBaseLeftMoveOffset = 0x4C;
-    static constexpr std::size_t kBaseUpMoveOffset = 0x50;
+    static constexpr std::size_t kBaseForwardMoveOffset = 0x50;
+    static constexpr std::size_t kBaseLeftMoveOffset = 0x54;
+    static constexpr std::size_t kBaseUpMoveOffset = 0x58;
     static constexpr std::size_t kButtonStateValueOffset = 0x60;
     static constexpr std::size_t kButtonStateChangedOffset = 0x68;
     static constexpr std::size_t kButtonStateProtoHeldOffset = 0x18;
     static constexpr std::size_t kButtonStateProtoChangedOffset = 0x20;
     static constexpr std::size_t kAttack1StartHistoryIndexOffset = 0x4C;
-    static constexpr std::size_t kProtoHasBitsOffset = 0x10;
-    static constexpr std::size_t kAngleHasBitsOffset = 0x10;
+    static constexpr std::size_t kProtoHasBitsOffset = 0x08;
+    static constexpr std::size_t kAngleHasBitsOffset = 0x08;
     static constexpr std::size_t kAngleValueOffset = 0x18;
     static constexpr std::size_t kHistoryEntryViewAnglesOffset = 0x18;
     static constexpr std::size_t kHistoryRepElementsOffset = 0x08;
     static constexpr std::size_t kMaxHistoryEntries = 128;
     static constexpr std::uint32_t kCsgoUserCmdBaseHasBit = 0x01;
-    static constexpr std::uint32_t kCsgoUserCmdInputHistoryHasBit = 0x02;
-    static constexpr std::uint32_t kCsgoUserCmdAttack1HistoryIndexHasBit = 0x20;
+    static constexpr std::uint32_t kCsgoUserCmdAttack1HistoryIndexHasBit = 0x08;
     static constexpr std::uint32_t kBaseViewAnglesHasBit = 0x04;
     static constexpr std::uint32_t kBaseButtonsHasBit = 0x02;
-    static constexpr std::uint32_t kBaseForwardMoveHasBit = 0x08;
-    static constexpr std::uint32_t kBaseLeftMoveHasBit = 0x10;
-    static constexpr std::uint32_t kBaseUpMoveHasBit = 0x20;
+    static constexpr std::uint32_t kBaseForwardMoveHasBit = 0x20;
+    static constexpr std::uint32_t kBaseLeftMoveHasBit = 0x40;
+    static constexpr std::uint32_t kBaseUpMoveHasBit = 0x80;
+    static constexpr float kMaxForwardMove = 450.0f;
+    static constexpr float kMaxLeftMove = 450.0f;
+    static constexpr float kMaxUpMove = 320.0f;
     static constexpr std::uint32_t kButtonStateProtoHasBits = 0x03;
     static constexpr std::uint32_t kHistoryViewAnglesHasBit = 0x01;
     static constexpr std::uint32_t kAllAngleComponentsHasBits = 0x07;
@@ -227,9 +227,9 @@ private:
         return hasPlausibleVtable(baseCommand);
     }
 
-    [[nodiscard]] static bool validMovement(float value) noexcept
+    [[nodiscard]] static bool validMovement(float value, float maximum) noexcept
     {
-        return value >= -1.0f && value <= 1.0f;
+        return value >= -maximum && value <= maximum;
     }
 
     [[nodiscard]] static bool validAngles(const ViewAngles& angles) noexcept
