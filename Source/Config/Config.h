@@ -194,14 +194,14 @@ private:
         // Experimental combat/visual features must never auto-enable on injection.
         // Apply this after loading the user's config so stale saved values cannot
         // reactivate Fly, Triggerbot, Anti-Aim, ESP or Glow without an explicit click.
-        setVariableWithoutAutoSave<fly_vars::Enabled>(false);
-        setVariableWithoutAutoSave<triggerbot_vars::Enabled>(false);
-        setVariableWithoutAutoSave<spinbot_vars::Enabled>(false);
-        setVariableWithoutAutoSave<wallhack_vars::Enabled>(false);
-        setVariableWithoutAutoSave<wallhack_vars::ShowSkeleton>(false);
-        setVariableWithoutAutoSave<model_glow_vars::Enabled>(false);
-        setVariableWithoutAutoSave<outline_glow_vars::Enabled>(false);
-        setVariableWithoutAutoSave<viewmodel_mod_vars::Enabled>(false);
+        state().configVariables.storeVariableValue<fly_vars::Enabled>(false);
+        state().configVariables.storeVariableValue<triggerbot_vars::Enabled>(false);
+        state().configVariables.storeVariableValue<spinbot_vars::Enabled>(false);
+        state().configVariables.storeVariableValue<wallhack_vars::Enabled>(false);
+        state().configVariables.storeVariableValue<wallhack_vars::ShowSkeleton>(false);
+        state().configVariables.storeVariableValue<model_glow_vars::Enabled>(false);
+        state().configVariables.storeVariableValue<outline_glow_vars::Enabled>(false);
+        state().configVariables.storeVariableValue<viewmodel_mod_vars::Enabled>(false);
 
         hookContext.gui().updateFromConfig();
     }
