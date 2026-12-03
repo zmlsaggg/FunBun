@@ -85,6 +85,26 @@ public:
         hookContext.econItemViewOffsets().itemDefinitionIndex.of(itemView()) = value;
     }
 
+    void setItemIdHigh(std::uint32_t value) const noexcept
+    {
+        hookContext.econItemViewOffsets().itemIdHigh.of(itemView()) = value;
+    }
+
+    void setAccountId(std::uint32_t value) const noexcept
+    {
+        hookContext.econItemViewOffsets().accountId.of(itemView()) = value;
+    }
+
+    void setDisallowSOC(bool value) const noexcept
+    {
+        hookContext.econItemViewOffsets().disallowSOC.of(itemView()) = value;
+    }
+
+    void setRestoreCustomMaterialAfterPrecache(bool value) const noexcept
+    {
+        hookContext.econItemViewOffsets().restoreCustomMaterialAfterPrecache.of(itemView()) = value;
+    }
+
     [[nodiscard]] auto entityQuality() const noexcept
     {
         return hookContext.econItemViewOffsets().entityQuality.of(itemView()).toOptional();
