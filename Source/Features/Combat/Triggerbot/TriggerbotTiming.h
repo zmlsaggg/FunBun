@@ -9,7 +9,7 @@ namespace triggerbot {
     int aimTimeMilliseconds, int reactionDelayMilliseconds) noexcept
 {
     constexpr auto maxFloat = (std::numeric_limits<float>::max)();
-    const auto isFinite = [maxFloat](float value) noexcept {
+    const auto isFinite = [](float value) noexcept {
         return value == value && value <= maxFloat && value >= -maxFloat;
     };
     if (!isFinite(now) || !isFinite(acquiredAt) || acquiredAt < 0.0f)
