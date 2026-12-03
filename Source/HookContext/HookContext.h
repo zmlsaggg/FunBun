@@ -250,6 +250,11 @@ struct HookContext {
         return fullGlobalContext.econItemViewOffsets;
     }
 
+    [[nodiscard]] const EconAttributeContainerOffsets& econAttributeContainerOffsets() const noexcept
+    {
+        return fullGlobalContext.econAttributeContainerOffsets;
+    }
+
     [[nodiscard]] auto config() noexcept
     {
         return Config{*this};
