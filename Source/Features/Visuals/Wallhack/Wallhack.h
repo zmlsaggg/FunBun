@@ -4,7 +4,6 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <cmath>
 
 #include <CS2/Classes/Vector.h>
 #include <Features/Common/InWorldPanels.h>
@@ -115,6 +114,25 @@ private:
         panel.updatePosition(position);
     }
 
+    [[nodiscard]] static float fastSin(float angle) noexcept
+    {
+        constexpr float pi = 3.14159265358979f;
+        constexpr float twoPi = 6.28318530717959f;
+        if (angle > pi)
+            angle -= twoPi;
+        if (angle < -pi)
+            angle += twoPi;
+        const auto sign = angle < 0.0f ? -1.0f : 1.0f;
+        const auto x = angle * sign;
+        const auto parabola = (4.0f / pi) * x - (4.0f / (pi * pi)) * x * x;
+        return sign * (parabola + 0.225f * (parabola * parabola - parabola));
+    }
+
+    [[nodiscard]] static float fastCos(float angle) noexcept
+    {
+        return fastSin(angle + 1.57079632679489661923f);
+    }
+
     void drawBox(auto&& playerPawn, const cs2::Vector& origin, auto& player) const noexcept
     {
         const auto collisionBounds = playerPawn.collisionBounds();
@@ -135,10 +153,10 @@ private:
         // before projection; adding mins/maxs directly to absOrigin produces a
         // box that slides sideways whenever the player turns.
         const auto yawRadians = angles->y * 0.01745329251994329577f;
-        // Use the double overload: MSVC's float overload emitted sinf/cosf
-        // references that this DLL project does not link in Release builds.
-        const auto sinYaw = static_cast<float>(std::sin(static_cast<double>(yawRadians)));
-        const auto cosYaw = static_cast<float>(std::cos(static_cast<double>(yawRadians)));
+        // This DLL intentionally links without the CRT math library. Use
+        // the same bounded polynomial approximation as Fly instead of sin/cos.
+        const auto sinYaw = fastSin(yawRadians);
+        const auto cosYaw = fastCos(yawRadians);
         const auto worldCorner = [&](float x, float y, float z) noexcept {
             return origin + cs2::Vector{
                 x * cosYaw - y * sinYaw,
