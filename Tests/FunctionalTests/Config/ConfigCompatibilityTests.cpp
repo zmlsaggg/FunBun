@@ -183,6 +183,9 @@ protected:
         get<triggerbot_vars::Enabled>() = false;
         get<triggerbot_vars::DelayTicks>() = 0;
         get<triggerbot_vars::IgnoreTeammates>() = true;
+        get<triggerbot_vars::IgnoreFlash>() = true;
+        get<triggerbot_vars::OnlyScoped>() = false;
+        get<triggerbot_vars::OnlySnipers>() = false;
         get<wallhack_vars::Enabled>() = false;
         get<wallhack_vars::ShowEnemies>() = true;
         get<wallhack_vars::ShowTeammates>() = true;
