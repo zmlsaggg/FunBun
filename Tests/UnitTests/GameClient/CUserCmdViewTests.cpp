@@ -199,9 +199,9 @@ TEST(CUserCmdViewTest, WritesMovementAxesAndSetsProtobufPresenceBits)
     float up{};
     std::uint32_t commandHasBits{};
     std::uint32_t baseHasBits{};
-    read(baseCommand, 0x48, forward);
-    read(baseCommand, 0x4C, left);
-    read(baseCommand, 0x50, up);
+    read(baseCommand, 0x50, forward);
+    read(baseCommand, 0x54, left);
+    read(baseCommand, 0x58, up);
     read(userCmd, 0x20, commandHasBits);
     read(baseCommand, 0x08, baseHasBits);
     EXPECT_FLOAT_EQ(forward, 337.5f);
