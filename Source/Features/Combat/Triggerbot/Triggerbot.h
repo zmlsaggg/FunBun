@@ -16,10 +16,10 @@ public:
 
     void run(void* userCmd) const noexcept
     {
-        static int previousTargetIndex = -1;
+        static std::uint32_t previousTargetHandle = 0;
         static int ticksOnTarget = 0;
         const auto resetTarget = [&]() noexcept {
-            previousTargetIndex = -1;
+            previousTargetHandle = 0;
             ticksOnTarget = 0;
         };
 
@@ -30,6 +30,24 @@ public:
 
         const auto localPawn = hookContext.activeLocalPlayerPawn();
         if (!localPawn || !localPawn.isAlive().value_or(false) || !localPawn.isTTorCT()) {
+            resetTarget();
+            return;
+        }
+
+        if (GET_CONFIG_VAR(triggerbot_vars::IgnoreFlash)
+            && localPawn.getRemainingFlashBangTime() > 0.0f) {
+            resetTarget();
+            return;
+        }
+
+        if (GET_CONFIG_VAR(triggerbot_vars::OnlyScoped)
+            && !localPawn.isScoped().valueOr(false)) {
+            resetTarget();
+            return;
+        }
+
+        if (GET_CONFIG_VAR(triggerbot_vars::OnlySnipers)
+            && !localPawn.isHoldingSniperRifle()) {
             resetTarget();
             return;
         }
@@ -61,8 +79,9 @@ public:
             return;
         }
 
-        if (*targetIndex != previousTargetIndex) {
-            previousTargetIndex = *targetIndex;
+        const auto targetHandle = target.baseEntity().handle().value;
+        if (targetHandle != previousTargetHandle) {
+            previousTargetHandle = targetHandle;
             ticksOnTarget = 1;
         } else if (ticksOnTarget < 255) {
             ++ticksOnTarget;
