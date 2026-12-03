@@ -82,7 +82,7 @@ TEST(CUserCmdViewTest, UpdatesBaseAndInputHistoryAngles)
         EXPECT_FLOAT_EQ(roll, replacement.roll);
 
         std::uint32_t angleHasBits{};
-        read(angleObject, 0x10, angleHasBits);
+        read(angleObject, 0x08, angleHasBits);
         EXPECT_EQ(angleHasBits & 0x7, 0x7);
     }
 
@@ -90,9 +90,9 @@ TEST(CUserCmdViewTest, UpdatesBaseAndInputHistoryAngles)
     std::uint32_t baseHasBits{};
     std::uint32_t historyEntryHasBits{};
     read(userCmd, 0x20, commandHasBits);
-    read(baseCommand, 0x10, baseHasBits);
-    read(historyEntry, 0x10, historyEntryHasBits);
-    EXPECT_EQ(commandHasBits & 0x3, 0x3);
+    read(baseCommand, 0x08, baseHasBits);
+    read(historyEntry, 0x08, historyEntryHasBits);
+    EXPECT_EQ(commandHasBits & 0x1, 0x1);
     EXPECT_EQ(baseHasBits & 0x4, 0x4);
     EXPECT_EQ(historyEntryHasBits & 0x1, 0x1);
 }
@@ -158,7 +158,7 @@ TEST(CUserCmdViewTest, SetsLegacyAndSerializedAttackButtonState)
     read(userCmd, 0x68, liveChanged);
     read(buttonStateMessage, 0x18, serializedButtons);
     read(buttonStateMessage, 0x20, serializedChanged);
-    read(baseCommand, 0x10, baseHasBits);
+    read(baseCommand, 0x08, baseHasBits);
     read(buttonStateMessage, 0x10, buttonHasBits);
     read(userCmd, 0x4C, attackHistoryIndex);
 
@@ -169,7 +169,7 @@ TEST(CUserCmdViewTest, SetsLegacyAndSerializedAttackButtonState)
     EXPECT_EQ(baseHasBits & 0x2, 0x2);
     EXPECT_EQ(buttonHasBits & 0x3, 0x3);
     EXPECT_EQ(attackHistoryIndex, 0);
-    EXPECT_EQ(commandHasBits & 0x23, 0x23);
+    EXPECT_EQ(commandHasBits & 0x09, 0x09);
 }
 
 TEST(CUserCmdViewTest, WritesMovementAxesAndSetsProtobufPresenceBits)
@@ -192,7 +192,7 @@ TEST(CUserCmdViewTest, WritesMovementAxesAndSetsProtobufPresenceBits)
     write(userCmd, 0x40, basePointer);
     write(baseCommand, 0x00, fakeVtable);
 
-    ASSERT_TRUE(CUserCmdView::setMovement(userCmd, 0.75f, -0.5f, 1.0f));
+    ASSERT_TRUE(CUserCmdView::setMovement(userCmd, 337.5f, -225.0f, 320.0f));
 
     float forward{};
     float left{};
@@ -203,12 +203,12 @@ TEST(CUserCmdViewTest, WritesMovementAxesAndSetsProtobufPresenceBits)
     read(baseCommand, 0x4C, left);
     read(baseCommand, 0x50, up);
     read(userCmd, 0x20, commandHasBits);
-    read(baseCommand, 0x10, baseHasBits);
-    EXPECT_FLOAT_EQ(forward, 0.75f);
-    EXPECT_FLOAT_EQ(left, -0.5f);
+    read(baseCommand, 0x08, baseHasBits);
+    EXPECT_FLOAT_EQ(forward, 337.5f);
+    EXPECT_FLOAT_EQ(left, -225.0f);
     EXPECT_FLOAT_EQ(up, 1.0f);
     EXPECT_EQ(commandHasBits & 0x1, 0x1);
-    EXPECT_EQ(baseHasBits & 0x38, 0x38);
+    EXPECT_EQ(baseHasBits & 0xE0, 0xE0);
 }
 
 TEST(CUserCmdViewTest, RejectsOutOfRangeMovementAxes)
@@ -224,7 +224,7 @@ TEST(CUserCmdViewTest, RejectsOutOfRangeMovementAxes)
     std::memcpy(userCmd + 0x40, &basePointer, sizeof(basePointer));
     std::memcpy(baseCommand, &fakeVtable, sizeof(fakeVtable));
 
-    EXPECT_FALSE(CUserCmdView::setMovement(userCmd, 1.01f, 0.0f, 0.0f));
-    EXPECT_FALSE(CUserCmdView::setMovement(userCmd, 0.0f, -1.01f, 0.0f));
-    EXPECT_FALSE(CUserCmdView::setMovement(userCmd, 0.0f, 0.0f, 1.01f));
+    EXPECT_FALSE(CUserCmdView::setMovement(userCmd, 450.01f, 0.0f, 0.0f));
+    EXPECT_FALSE(CUserCmdView::setMovement(userCmd, 0.0f, -450.01f, 0.0f));
+    EXPECT_FALSE(CUserCmdView::setMovement(userCmd, 0.0f, 0.0f, 320.01f));
 }
