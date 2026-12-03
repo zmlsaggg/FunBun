@@ -117,10 +117,13 @@ private:
     void drawBox(auto&& playerPawn, const cs2::Vector& origin, auto& player) const noexcept
     {
         const auto collisionBounds = playerPawn.collisionBounds();
-        // Keep a conservative fallback for builds where the schema lookup is
-        // unavailable; otherwise use the exact current collision hull.
-        const auto mins = collisionBounds ? collisionBounds->mins : cs2::Vector{-16.0f, -16.0f, 0.0f};
-        const auto maxs = collisionBounds ? collisionBounds->maxs : cs2::Vector{16.0f, 16.0f, 72.0f};
+        if (!collisionBounds) {
+            // Never fabricate a hull or project through an unvalidated pointer.
+            hideBox(player);
+            return;
+        }
+        const auto& mins = collisionBounds->mins;
+        const auto& maxs = collisionBounds->maxs;
         const std::array<cs2::Vector, 8> corners{
             origin + cs2::Vector{mins.x, mins.y, mins.z},
             origin + cs2::Vector{maxs.x, mins.y, mins.z},
