@@ -109,7 +109,13 @@ public:
                 - static_cast<float>(input.keyDown(sdl3::SDL_SCANCODE_S));
             const auto sideAxis = static_cast<float>(input.keyDown(sdl3::SDL_SCANCODE_D))
                 - static_cast<float>(input.keyDown(sdl3::SDL_SCANCODE_A));
-            const auto verticalAxis = static_cast<float>(input.keyDown(sdl3::SDL_SCANCODE_SPACE))
+            std::uint64_t commandButtons{};
+            const auto commandButtonsRead = CUserCmdView::getButtons(userCmd, commandButtons);
+            constexpr std::uint64_t kJumpButton = 1ULL << 1;
+            const auto jumpAxis = commandButtonsRead
+                ? static_cast<float>((commandButtons & kJumpButton) != 0)
+                : static_cast<float>(input.keyDown(sdl3::SDL_SCANCODE_SPACE));
+            const auto verticalAxis = jumpAxis
                 - static_cast<float>(input.keyDown(descendKey()));
             movementCommandWritten = CUserCmdView::setMovement(userCmd,
                 forwardAxis * 450.0f, -sideAxis * 450.0f, verticalAxis * 320.0f);

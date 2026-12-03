@@ -50,6 +50,13 @@ public:
         return true;
     }
 
+    [[nodiscard]] static bool getButtons(void* userCmd, std::uint64_t& buttons) noexcept
+    {
+        if (!isPlausibleObject(userCmd) || !readAt(userCmd, kButtonStateValueOffset, buttons))
+            return false;
+        return true;
+    }
+
     [[nodiscard]] static bool setAttack(void* userCmd) noexcept
     {
         void* baseCommand{};
