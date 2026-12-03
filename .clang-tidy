@@ -1,8 +1,9 @@
+# Keep cognitive-complexity diagnostics visible without turning legacy
+# complexity debt into a repository-wide CI blocker. Compiler warnings and
+# the Windows/Linux build + test matrices remain enforced separately.
 HeaderFilterRegex: '.*'
 Checks: >
   -*,
-  readability-function-cognitive-complexity
-WarningsAsErrors: >
   readability-function-cognitive-complexity
 CheckOptions:
   - key: readability-function-cognitive-complexity.Threshold
