@@ -97,6 +97,21 @@ TEST(CUserCmdViewTest, UpdatesBaseAndInputHistoryAngles)
     EXPECT_EQ(historyEntryHasBits & 0x1, 0x1);
 }
 
+TEST(CUserCmdViewTest, ReadsLiveCommandButtonState)
+{
+    alignas(16) std::array<std::byte, 0x200> storage{};
+    auto* userCmd = storage.data() + 0x80;
+    auto* fakeVtable = reinterpret_cast<void*>(static_cast<std::uintptr_t>(0x10000));
+    constexpr std::uint64_t pressedButtons = (1ULL << 1) | (1ULL << 3) | (1ULL << 10);
+    std::memcpy(userCmd, &fakeVtable, sizeof(fakeVtable));
+    std::memcpy(userCmd + 0x60, &pressedButtons, sizeof(pressedButtons));
+
+    std::uint64_t buttons{};
+    ASSERT_TRUE(CUserCmdView::getButtons(userCmd, buttons));
+    EXPECT_EQ(buttons, pressedButtons);
+    EXPECT_FALSE(CUserCmdView::getButtons(nullptr, buttons));
+}
+
 TEST(CUserCmdViewTest, RejectsNullOrInvalidCommand)
 {
     CUserCmdView::ViewAngles angles{};
