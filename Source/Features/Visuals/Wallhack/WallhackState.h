@@ -7,7 +7,7 @@
 
 struct WallhackState {
     static constexpr std::size_t kMaxPlayers = 64;
-    static constexpr std::size_t kJoints = 10;
+    static constexpr std::size_t kJoints = 17;
 
     struct PlayerEsp {
         bool active{false};

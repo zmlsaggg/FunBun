@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <cstddef>
+#include <cstdint>
 
 #include <CS2/Classes/Vector.h>
 #include <Features/Common/InWorldPanels.h>
@@ -187,35 +188,66 @@ private:
 
     void drawSkeleton(auto&& playerPawn, const cs2::Vector& origin, auto& player) const noexcept
     {
-        static constexpr std::array<float, WallhackState::kJoints> offsets{
-            64.0f, 56.0f, 48.0f, 38.0f, 28.0f, 18.0f, 10.0f, 0.0f, -20.0f, -44.0f
+        static constexpr std::array<std::uint8_t, WallhackState::kJoints> boneIndices{
+            6, 5, 4, 2, 0,       // head, neck, spine, pelvis
+            8, 9, 10,             // left arm and hand
+            13, 14, 15,            // right arm and hand
+            22, 23, 24,            // left leg and ankle
+            25, 26, 27             // right leg and ankle
         };
 
         auto&& converter = hookContext.template make<WorldToClipSpaceConverter>();
-        for (std::size_t joint = 0; joint < offsets.size(); ++joint) {
-            const auto clip = converter.toClipSpace(origin + cs2::Vector{0.0f, 0.0f, offsets[joint]});
-            if (!clip.onScreen()) {
+        const auto boneArray = playerPawn.boneArray();
+        const auto distance = distanceTo(origin);
+        if (!boneArray) {
+            drawFallbackSkeleton(playerPawn, origin, distance, player, converter);
+            return;
+        }
+
+        for (std::size_t joint = 0; joint < boneIndices.size(); ++joint) {
+            const auto position = playerPawn.bonePosition(*boneArray, boneIndices[joint]);
+            if (!position) {
                 hideJointPanel(player, joint);
                 continue;
             }
-
-            auto&& panel = jointPanel(player, joint);
-            if (!panel)
-                continue;
-
-            const auto distance = distanceTo(origin);
-            const auto size = distance > 0.0f ? (2600.0f / distance) : 4.0f;
-            const auto ndc = clip.toNormalizedDeviceCoordinates();
-            panel.setVisible(true);
-            panel.setWidth(cs2::CUILength{size, cs2::CUILength::k_EUILengthLength});
-            panel.setHeight(cs2::CUILength{size, cs2::CUILength::k_EUILengthLength});
-            // Use the reticle's parent-relative screen position directly;
-            // translating by percentage on a 4px marker scales by 4px.
-            panel.setPosition(ndc.getX(), ndc.getY());
-            panel.setBackgroundColor(playerPawn.isEnemy().value_or(true)
-                ? cs2::Color{255, 80, 80, 220}
-                : cs2::Color{120, 200, 255, 220});
+            drawJointMarker(playerPawn, *position, distance, player, joint, converter);
         }
+    }
+
+    void drawFallbackSkeleton(auto&& playerPawn, const cs2::Vector& origin, float distance, auto& player,
+        auto&& converter) const noexcept
+    {
+        static constexpr std::array<float, 10> offsets{
+            64.0f, 56.0f, 48.0f, 38.0f, 28.0f, 18.0f, 10.0f, 0.0f, -20.0f, -44.0f
+        };
+        for (std::size_t joint = 0; joint < offsets.size(); ++joint)
+            drawJointMarker(playerPawn, origin + cs2::Vector{0.0f, 0.0f, offsets[joint]}, distance, player, joint, converter);
+        for (std::size_t joint = offsets.size(); joint < WallhackState::kJoints; ++joint)
+            hideJointPanel(player, joint);
+    }
+
+    void drawJointMarker(auto&& playerPawn, const cs2::Vector& position, float distance,
+        auto& player, std::size_t joint, auto&& converter) const noexcept
+    {
+        const auto clip = converter.toClipSpace(position);
+        if (!clip.onScreen()) {
+            hideJointPanel(player, joint);
+            return;
+        }
+
+        auto&& panel = jointPanel(player, joint);
+        if (!panel)
+            return;
+
+        const auto size = distance > 0.0f ? std::clamp(2600.0f / distance, 2.0f, 6.0f) : 4.0f;
+        const auto ndc = clip.toNormalizedDeviceCoordinates();
+        panel.setVisible(true);
+        panel.setWidth(cs2::CUILength{size, cs2::CUILength::k_EUILengthLength});
+        panel.setHeight(cs2::CUILength{size, cs2::CUILength::k_EUILengthLength});
+        panel.setPosition(ndc.getX(), ndc.getY());
+        panel.setBackgroundColor(playerPawn.isEnemy().value_or(true)
+            ? cs2::Color{255, 80, 80, 220}
+            : cs2::Color{120, 200, 255, 220});
     }
 
     void hideSkeleton(auto& player) const noexcept

@@ -21,6 +21,11 @@ public:
         return gameSceneNode != nullptr;
     }
 
+    [[nodiscard]] cs2::CGameSceneNode* get() const noexcept
+    {
+        return gameSceneNode;
+    }
+
     [[nodiscard]] decltype(auto) owner() const noexcept
     {
         return hookContext->template make<BaseEntity>(static_cast<cs2::C_BaseEntity*>(hookContext->patternSearchResults().template get<OffsetToGameSceneNodeOwner>().of(gameSceneNode).valueOr(nullptr)));
