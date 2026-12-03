@@ -65,6 +65,56 @@ public:
         return hookContext.patternSearchResults().template get<OffsetToClipAmmo>().of(baseWeapon).toOptional();
     }
 
+    // Returns the embedded item view only when both schema links are available.
+    [[nodiscard]] cs2::C_EconItemView* itemView() const noexcept
+    {
+        const auto econEntity = reinterpret_cast<cs2::C_EconEntity*>(baseWeapon);
+        const auto attributeManager = hookContext.econEntityOffsets().attributeManager.of(econEntity).get();
+        if (!attributeManager)
+            return nullptr;
+        return hookContext.econAttributeContainerOffsets().item.of(attributeManager).get();
+    }
+
+    [[nodiscard]] auto itemDefinitionIndex() const noexcept
+    {
+        return hookContext.econItemViewOffsets().itemDefinitionIndex.of(itemView()).toOptional();
+    }
+
+    void setItemDefinitionIndex(std::uint16_t value) const noexcept
+    {
+        hookContext.econItemViewOffsets().itemDefinitionIndex.of(itemView()) = value;
+    }
+
+    void setItemIdHigh(std::uint32_t value) const noexcept
+    {
+        hookContext.econItemViewOffsets().itemIdHigh.of(itemView()) = value;
+    }
+
+    void setAccountId(std::uint32_t value) const noexcept
+    {
+        hookContext.econItemViewOffsets().accountId.of(itemView()) = value;
+    }
+
+    void setDisallowSOC(bool value) const noexcept
+    {
+        hookContext.econItemViewOffsets().disallowSOC.of(itemView()) = value;
+    }
+
+    void setRestoreCustomMaterialAfterPrecache(bool value) const noexcept
+    {
+        hookContext.econItemViewOffsets().restoreCustomMaterialAfterPrecache.of(itemView()) = value;
+    }
+
+    [[nodiscard]] auto entityQuality() const noexcept
+    {
+        return hookContext.econItemViewOffsets().entityQuality.of(itemView()).toOptional();
+    }
+
+    void setEntityQuality(std::int32_t value) const noexcept
+    {
+        hookContext.econItemViewOffsets().entityQuality.of(itemView()) = value;
+    }
+
     // Fallback econ attributes are resolved from the live client schema rather
     // than fixed offsets, so game updates cannot silently shift these writes.
     [[nodiscard]] auto paintKit() const noexcept
