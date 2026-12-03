@@ -21,6 +21,8 @@ struct MockSchemaSystem {
             return std::nullopt;
 
         const auto name = std::string_view{fieldName};
+        if (name == "m_AttributeManager")
+            return 0x08;
         if (name == "m_nFallbackPaintKit")
             return 0x10;
         if (name == "m_nFallbackSeed")
