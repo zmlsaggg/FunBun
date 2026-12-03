@@ -196,14 +196,17 @@ private:
             25, 26, 27             // right leg and ankle
         };
 
-        auto&& converter = hookContext.template make<WorldToClipSpaceConverter>();
         const auto boneArray = playerPawn.boneArray();
-        const auto distance = distanceTo(origin);
         if (!boneArray) {
-            drawFallbackSkeleton(playerPawn, origin, distance, player, converter);
+            // Fail closed when the live model bone buffer is not fully readable.
+            // Approximate fallback joints can be misleading and must not hide a
+            // failed memory validation.
+            hideSkeleton(player);
             return;
         }
 
+        auto&& converter = hookContext.template make<WorldToClipSpaceConverter>();
+        const auto distance = distanceTo(origin);
         for (std::size_t joint = 0; joint < boneIndices.size(); ++joint) {
             const auto position = playerPawn.bonePosition(*boneArray, boneIndices[joint]);
             if (!position) {
@@ -212,18 +215,6 @@ private:
             }
             drawJointMarker(playerPawn, *position, distance, player, joint, converter);
         }
-    }
-
-    void drawFallbackSkeleton(auto&& playerPawn, const cs2::Vector& origin, float distance, auto& player,
-        auto&& converter) const noexcept
-    {
-        static constexpr std::array<float, 10> offsets{
-            64.0f, 56.0f, 48.0f, 38.0f, 28.0f, 18.0f, 10.0f, 0.0f, -20.0f, -44.0f
-        };
-        for (std::size_t joint = 0; joint < offsets.size(); ++joint)
-            drawJointMarker(playerPawn, origin + cs2::Vector{0.0f, 0.0f, offsets[joint]}, distance, player, joint, converter);
-        for (std::size_t joint = offsets.size(); joint < WallhackState::kJoints; ++joint)
-            hideJointPanel(player, joint);
     }
 
     void drawJointMarker(auto&& playerPawn, const cs2::Vector& position, float distance,
