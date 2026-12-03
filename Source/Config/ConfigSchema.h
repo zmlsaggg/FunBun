@@ -454,6 +454,11 @@ private:
             return [this](std::integral auto value) {
                 hookContext.config().template setVariableWithoutAutoSave<ConfigVariable>(static_cast<ConfigVariable::ValueType>(value));
             };
+        } else if constexpr (std::is_integral_v<typename ConfigVariable::ValueType> && std::is_unsigned_v<typename ConfigVariable::ValueType>) {
+            return [this](std::uint64_t value) {
+                using ValueType = typename ConfigVariable::ValueType;
+                hookContext.config().template setVariableWithoutAutoSave<ConfigVariable>(saturateCast<ValueType>(value));
+            };
         } else if constexpr (std::is_integral_v<typename ConfigVariable::ValueType> && std::is_signed_v<typename ConfigVariable::ValueType>) {
             return [this](std::uint64_t value) {
                 using ValueType = typename ConfigVariable::ValueType;
