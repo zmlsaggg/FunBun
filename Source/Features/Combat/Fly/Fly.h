@@ -78,9 +78,10 @@ public:
                 - static_cast<float>(input.keyDown(sdl3::SDL_SCANCODE_A));
             const auto verticalAxis = static_cast<float>(input.keyDown(sdl3::SDL_SCANCODE_SPACE))
                 - static_cast<float>(input.keyDown(descendKey()));
-            // CBaseUserCmdPB movement axes are normalized analog inputs.
-            // Actual world speed is handled by the engine's movement services.
-            (void)CUserCmdView::setMovement(userCmd, forwardAxis, -sideAxis, verticalAxis);
+            // CS2 serializes movement as Source movement units, not normalized
+            // [-1, 1] axes. Standard forward/side input reaches +/-450 units.
+            (void)CUserCmdView::setMovement(userCmd,
+                forwardAxis * 450.0f, -sideAxis * 450.0f, verticalAxis * 320.0f);
         }
         flyState.velocity = lerpVelocity(*currentVelocity, targetVelocity, smoothing);
         flyState.active = true;
