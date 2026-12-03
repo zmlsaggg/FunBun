@@ -49,7 +49,7 @@ public:
         }
 
         if (GET_CONFIG_VAR(triggerbot_vars::OnlySnipers)
-            && !localPawn.isHoldingSniperRifle()) {
+            && !localPawn.isUsingSniperRifle()) {
             resetTarget();
             return;
         }
