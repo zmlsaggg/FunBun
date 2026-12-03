@@ -4,6 +4,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 
 #include <CS2/Classes/Vector.h>
 #include <Features/Common/InWorldPanels.h>
@@ -11,6 +12,7 @@
 #include <GameClient/Panorama/PanelHandle.h>
 #include <GameClient/Panorama/PanoramaUiPanel.h>
 #include <GameClient/WorldToScreen/WorldToClipSpaceConverter.h>
+#include <GameClient/WorldToScreen/ViewToProjectionMatrix.h>
 #include <Config/ConfigVariable.h>
 
 #include "WallhackConfigVariables.h"
@@ -80,6 +82,10 @@ public:
         for (auto& player : state().players) {
             hookContext.template make<PanoramaUiEngine>().deletePanelByHandle(player.boxHandle);
             player.boxHandle = {};
+            for (auto& handle : player.jointHandles) {
+                hookContext.template make<PanoramaUiEngine>().deletePanelByHandle(handle);
+                handle = {};
+            }
             for (auto& handle : player.skeletonHandles) {
                 hookContext.template make<PanoramaUiEngine>().deletePanelByHandle(handle);
                 handle = {};
@@ -232,32 +238,159 @@ private:
     void drawSkeleton(auto&& playerPawn, const cs2::Vector& origin, auto& player) const noexcept
     {
         static constexpr std::array<std::uint8_t, WallhackState::kJoints> boneIndices{
-            6, 5, 4, 2, 0,       // head, neck, spine, pelvis
-            8, 9, 10,             // left arm and hand
-            13, 14, 15,            // right arm and hand
-            22, 23, 24,            // left leg and ankle
-            25, 26, 27             // right leg and ankle
+            6, 5, 4, 2, 0,
+            8, 9, 10,
+            13, 14, 15,
+            22, 23, 24,
+            25, 26, 27
         };
+        static constexpr std::array<std::array<std::uint8_t, 2>, WallhackState::kSegments> segments{{
+            {{6, 5}}, {{5, 4}}, {{4, 2}}, {{2, 0}},
+            {{5, 8}}, {{8, 9}}, {{9, 10}},
+            {{5, 13}}, {{13, 14}}, {{14, 15}},
+            {{0, 22}}, {{22, 23}}, {{23, 24}},
+            {{0, 25}}, {{25, 26}}, {{26, 27}}
+        }};
 
         const auto boneArray = playerPawn.boneArray();
         if (!boneArray) {
-            // Fail closed when the live model bone buffer is not fully readable.
-            // Approximate fallback joints can be misleading and must not hide a
-            // failed memory validation.
             hideSkeleton(player);
             return;
         }
 
+        std::array<std::optional<cs2::Vector>, 28> positions{};
+        for (const auto boneIndex : boneIndices)
+            positions[boneIndex] = playerPawn.bonePosition(*boneArray, boneIndex);
+
         auto&& converter = hookContext.template make<WorldToClipSpaceConverter>();
+        const auto aspectRatio = hookContext.template make<ViewToProjectionMatrix>().getAspectRatio();
         const auto distance = distanceTo(origin);
+        const auto color = playerPawn.isEnemy().value_or(true)
+            ? cs2::Color{255, 80, 80, 220}
+            : cs2::Color{120, 200, 255, 220};
+
+        for (std::size_t segment = 0; segment < segments.size(); ++segment) {
+            const auto& start = positions[segments[segment][0]];
+            const auto& end = positions[segments[segment][1]];
+            if (!start || !end) {
+                hideLinePanel(player, segment);
+                continue;
+            }
+            drawBoneSegment(*start, *end, player, segment, converter, aspectRatio, color);
+        }
+
+        // Keep small joint dots at the actual model bone positions so the
+        // connected line graph reads as a stickman instead of disconnected bars.
         for (std::size_t joint = 0; joint < boneIndices.size(); ++joint) {
-            const auto position = playerPawn.bonePosition(*boneArray, boneIndices[joint]);
+            const auto& position = positions[boneIndices[joint]];
             if (!position) {
                 hideJointPanel(player, joint);
                 continue;
             }
             drawJointMarker(playerPawn, *position, distance, player, joint, converter);
         }
+    }
+
+    [[nodiscard]] static float approximateSqrt(float value) noexcept
+    {
+        if (value <= 0.0f)
+            return 0.0f;
+        auto estimate = value > 1.0f ? value / 100.0f + 1.0f : 1.0f;
+        for (int iteration = 0; iteration < 7; ++iteration)
+            estimate = 0.5f * (estimate + value / estimate);
+        return estimate;
+    }
+
+    [[nodiscard]] static bool clipLineToViewport(float& x0, float& y0, float& x1, float& y1) noexcept
+    {
+        const auto dx = x1 - x0;
+        const auto dy = y1 - y0;
+        float first = 0.0f;
+        float last = 1.0f;
+        const auto clip = [&](float p, float q) mutable noexcept {
+            if (p == 0.0f)
+                return q >= 0.0f;
+            const auto ratio = q / p;
+            if (p < 0.0f) {
+                if (ratio > last)
+                    return false;
+                if (ratio > first)
+                    first = ratio;
+            } else {
+                if (ratio < first)
+                    return false;
+                if (ratio < last)
+                    last = ratio;
+            }
+            return true;
+        };
+
+        if (!clip(-dx, x0) || !clip(dx, 100.0f - x0)
+            || !clip(-dy, y0) || !clip(dy, 100.0f - y0))
+            return false;
+
+        const auto startX = x0;
+        const auto startY = y0;
+        x0 = startX + first * dx;
+        y0 = startY + first * dy;
+        x1 = startX + last * dx;
+        y1 = startY + last * dy;
+        return true;
+    }
+
+    void drawBoneSegment(const cs2::Vector& start, const cs2::Vector& end, auto& player,
+        std::size_t segment, auto&& converter, float aspectRatio, cs2::Color color) const noexcept
+    {
+        const auto startClip = converter.toClipSpace(start);
+        const auto endClip = converter.toClipSpace(end);
+        if (!startClip.onScreen() || !endClip.onScreen() || !(aspectRatio > 0.1f)) {
+            hideLinePanel(player, segment);
+            return;
+        }
+
+        const auto startNdc = startClip.toNormalizedDeviceCoordinates();
+        const auto endNdc = endClip.toNormalizedDeviceCoordinates();
+        auto x0 = startNdc.getX().m_flValue;
+        auto y0 = startNdc.getY().m_flValue;
+        auto x1 = endNdc.getX().m_flValue;
+        auto y1 = endNdc.getY().m_flValue;
+        if (!clipLineToViewport(x0, y0, x1, y1)) {
+            hideLinePanel(player, segment);
+            return;
+        }
+
+        const auto dx = x1 - x0;
+        const auto dy = (y1 - y0) / aspectRatio;
+        const auto length = approximateSqrt(dx * dx + dy * dy);
+        if (length < 0.1f || length > 150.0f) {
+            hideLinePanel(player, segment);
+            return;
+        }
+
+        const auto cosine = dx / length;
+        const auto sine = dy / length;
+        auto transform = cs2::VMatrix::identity();
+        transform.m[0][0] = cosine;
+        transform.m[0][1] = -sine;
+        transform.m[1][0] = sine;
+        transform.m[1][1] = cosine;
+
+        constexpr float thicknessPercent = 0.16f;
+        const auto middleX = (x0 + x1) * 0.5f;
+        const auto middleY = (y0 + y1) * 0.5f;
+        auto&& panel = linePanel(player, segment);
+        if (!panel)
+            return;
+
+        panel.setVisible(true);
+        panel.setWidth(cs2::CUILength::percent(length));
+        panel.setHeight(cs2::CUILength::percent(thicknessPercent));
+        panel.setPosition(cs2::CUILength::percent(middleX - length * 0.5f),
+            cs2::CUILength::percent(middleY - thicknessPercent * 0.5f));
+        panel.setTransformOrigin(cs2::CUILength::percent(50.0f), cs2::CUILength::percent(50.0f));
+        panel.setTransform3DMatrix(transform);
+        panel.setBackgroundColor(color);
+        panel.setZIndex(20.0f);
     }
 
     void drawJointMarker(auto&& playerPawn, const cs2::Vector& position, float distance,
@@ -288,11 +421,23 @@ private:
     {
         for (std::size_t joint = 0; joint < WallhackState::kJoints; ++joint)
             hideJointPanel(player, joint);
+        for (std::size_t segment = 0; segment < WallhackState::kSegments; ++segment)
+            hideLinePanel(player, segment);
     }
 
     void hideJointPanel(auto& player, std::size_t joint) const noexcept
     {
-        auto& handle = player.skeletonHandles[joint];
+        auto& handle = player.jointHandles[joint];
+        if (!handle.isValid())
+            return;
+        auto&& panel = hookContext.template make<PanelHandle>(handle).get();
+        if (panel)
+            panel.setVisible(false);
+    }
+
+    void hideLinePanel(auto& player, std::size_t segment) const noexcept
+    {
+        auto& handle = player.skeletonHandles[segment];
         if (!handle.isValid())
             return;
         auto&& panel = hookContext.template make<PanelHandle>(handle).get();
@@ -302,7 +447,22 @@ private:
 
     [[nodiscard]] auto jointPanel(auto& player, std::size_t joint) const noexcept
     {
-        auto&& handle = hookContext.template make<PanelHandle>(player.skeletonHandles[joint]);
+        auto&& handle = hookContext.template make<PanelHandle>(player.jointHandles[joint]);
+        return handle.getOrInit([this] {
+            auto&& reticle = hookContext.hud().getHudReticle();
+            if (!reticle)
+                return hookContext.template make<PanoramaUiPanel>(nullptr);
+
+            auto&& panel = hookContext.panelFactory().createPanel(reticle).uiPanel();
+            if (panel)
+                panel.fitParent();
+            return panel;
+        });
+    }
+
+    [[nodiscard]] auto linePanel(auto& player, std::size_t segment) const noexcept
+    {
+        auto&& handle = hookContext.template make<PanelHandle>(player.skeletonHandles[segment]);
         return handle.getOrInit([this] {
             auto&& reticle = hookContext.hud().getHudReticle();
             if (!reticle)
