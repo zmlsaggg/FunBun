@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstdint>
+
 #include <Features/Combat/Triggerbot/TriggerbotConfigVariables.h>
 #include <GameClient/Entities/PlayerPawn.h>
 #include <GameClient/EntitySystem/EntitySystem.h>
