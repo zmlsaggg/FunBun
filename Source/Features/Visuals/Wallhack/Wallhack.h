@@ -140,6 +140,23 @@ private:
         float height{};
     };
 
+    static void accumulateProjectedPoint(const ClipSpaceCoordinates& point, float nearW,
+        float& minX, float& minY, float& maxX, float& maxY, bool& hasProjectedPoint) noexcept
+    {
+        if (!(point.w > nearW))
+            return;
+        const auto ndc = point.toNormalizedDeviceCoordinates();
+        const auto x = ndc.getX().m_flValue;
+        const auto y = ndc.getY().m_flValue;
+        if (!(x == x && y == y))
+            return;
+        hasProjectedPoint = true;
+        minX = x < minX ? x : minX;
+        minY = y < minY ? y : minY;
+        maxX = x > maxX ? x : maxX;
+        maxY = y > maxY ? y : maxY;
+    }
+
     [[nodiscard]] static std::optional<ProjectedBox> projectBoxCorners(
         const std::array<cs2::Vector, 8>& corners, auto&& converter) noexcept
     {
@@ -156,24 +173,9 @@ private:
         auto maxY = 0.0f;
         bool hasProjectedPoint = false;
 
-        const auto includeClipPoint = [&](const ClipSpaceCoordinates& point) noexcept {
-            if (!(point.w > nearW))
-                return;
-            const auto ndc = point.toNormalizedDeviceCoordinates();
-            const auto x = ndc.getX().m_flValue;
-            const auto y = ndc.getY().m_flValue;
-            if (!(x == x && y == y))
-                return;
-            hasProjectedPoint = true;
-            minX = x < minX ? x : minX;
-            minY = y < minY ? y : minY;
-            maxX = x > maxX ? x : maxX;
-            maxY = y > maxY ? y : maxY;
-        };
-
         for (std::size_t i = 0; i < corners.size(); ++i) {
             clipCorners[i] = converter.toClipSpace(corners[i]);
-            includeClipPoint(clipCorners[i]);
+            accumulateProjectedPoint(clipCorners[i], nearW, minX, minY, maxX, maxY, hasProjectedPoint);
         }
 
         // Clip the 12 hull edges against the near plane.
@@ -195,7 +197,7 @@ private:
                 .z = first.z + (second.z - first.z) * t,
                 .w = nearW + 0.00001f
             };
-            includeClipPoint(intersection);
+            accumulateProjectedPoint(intersection, nearW, minX, minY, maxX, maxY, hasProjectedPoint);
         }
 
         if (!hasProjectedPoint)
