@@ -5,6 +5,7 @@
 
 #include <CS2/Econ/ItemDefinitionIndex.h>
 #include <Features/SkinChanger/SkinChangerConfigVariables.h>
+#include <GameClient/Entities/TeamNumber.h>
 #include <HookContext/HookContextMacros.h>
 
 class SkinChangerData {
