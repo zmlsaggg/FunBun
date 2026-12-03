@@ -133,6 +133,85 @@ private:
         return fastSin(angle + 1.57079632679489661923f);
     }
 
+    struct ProjectedBox {
+        float x{};
+        float y{};
+        float width{};
+        float height{};
+    };
+
+    [[nodiscard]] static std::optional<ProjectedBox> projectBoxCorners(
+        const std::array<cs2::Vector, 8>& corners, auto&& converter) noexcept
+    {
+        static constexpr std::array<std::array<std::uint8_t, 2>, 12> boxEdges{{
+            {{0, 1}}, {{1, 3}}, {{3, 2}}, {{2, 0}},
+            {{4, 5}}, {{5, 7}}, {{7, 6}}, {{6, 4}},
+            {{0, 4}}, {{1, 5}}, {{2, 6}}, {{3, 7}}
+        }};
+        constexpr float nearW = 0.0011f;
+        std::array<ClipSpaceCoordinates, 8> clipCorners{};
+        auto minX = 100.0f;
+        auto minY = 100.0f;
+        auto maxX = 0.0f;
+        auto maxY = 0.0f;
+        bool hasProjectedPoint = false;
+
+        const auto includeClipPoint = [&](const ClipSpaceCoordinates& point) noexcept {
+            if (!(point.w > nearW))
+                return;
+            const auto ndc = point.toNormalizedDeviceCoordinates();
+            const auto x = ndc.getX().m_flValue;
+            const auto y = ndc.getY().m_flValue;
+            if (!(x == x && y == y))
+                return;
+            hasProjectedPoint = true;
+            minX = x < minX ? x : minX;
+            minY = y < minY ? y : minY;
+            maxX = x > maxX ? x : maxX;
+            maxY = y > maxY ? y : maxY;
+        };
+
+        for (std::size_t i = 0; i < corners.size(); ++i) {
+            clipCorners[i] = converter.toClipSpace(corners[i]);
+            includeClipPoint(clipCorners[i]);
+        }
+
+        // Clip the 12 hull edges against the near plane.
+        for (const auto& edge : boxEdges) {
+            const auto& first = clipCorners[edge[0]];
+            const auto& second = clipCorners[edge[1]];
+            const auto firstInFront = first.w > nearW;
+            const auto secondInFront = second.w > nearW;
+            if (firstInFront == secondInFront)
+                continue;
+
+            const auto denominator = second.w - first.w;
+            if (denominator == 0.0f)
+                continue;
+            const auto t = (nearW - first.w) / denominator;
+            const ClipSpaceCoordinates intersection{
+                .x = first.x + (second.x - first.x) * t,
+                .y = first.y + (second.y - first.y) * t,
+                .z = first.z + (second.z - first.z) * t,
+                .w = nearW + 0.00001f
+            };
+            includeClipPoint(intersection);
+        }
+
+        if (!hasProjectedPoint)
+            return {};
+
+        minX = std::clamp(minX, 0.0f, 100.0f);
+        minY = std::clamp(minY, 0.0f, 100.0f);
+        maxX = std::clamp(maxX, 0.0f, 100.0f);
+        maxY = std::clamp(maxY, 0.0f, 100.0f);
+        const auto width = maxX - minX;
+        const auto height = maxY - minY;
+        if (width < 0.1f || height < 0.1f || width > 100.0f || height > 100.0f)
+            return {};
+        return ProjectedBox{minX, minY, width, height};
+    }
+
     void drawBox(auto&& playerPawn, const cs2::Vector& origin, auto& player) const noexcept
     {
         const auto collisionBounds = playerPawn.collisionBounds();
@@ -176,78 +255,8 @@ private:
         };
 
         auto&& converter = hookContext.template make<WorldToClipSpaceConverter>();
-        static constexpr std::array<std::array<std::uint8_t, 2>, 12> boxEdges{{
-            {{0, 1}}, {{1, 3}}, {{3, 2}}, {{2, 0}},
-            {{4, 5}}, {{5, 7}}, {{7, 6}}, {{6, 4}},
-            {{0, 4}}, {{1, 5}}, {{2, 6}}, {{3, 7}}
-        }};
-        constexpr float nearW = 0.0011f;
-        std::array<ClipSpaceCoordinates, 8> clipCorners{};
-        auto minX = 100.0f;
-        auto minY = 100.0f;
-        auto maxX = 0.0f;
-        auto maxY = 0.0f;
-        bool hasProjectedPoint = false;
-
-        const auto includeClipPoint = [&](const ClipSpaceCoordinates& point) noexcept {
-            if (!(point.w > nearW))
-                return;
-            const auto ndc = point.toNormalizedDeviceCoordinates();
-            const auto x = ndc.getX().m_flValue;
-            const auto y = ndc.getY().m_flValue;
-            if (!(x == x && y == y))
-                return;
-            hasProjectedPoint = true;
-            minX = x < minX ? x : minX;
-            minY = y < minY ? y : minY;
-            maxX = x > maxX ? x : maxX;
-            maxY = y > maxY ? y : maxY;
-        };
-
-        for (std::size_t i = 0; i < corners.size(); ++i) {
-            clipCorners[i] = converter.toClipSpace(corners[i]);
-            includeClipPoint(clipCorners[i]);
-        }
-
-        // Clip the 12 hull edges against the near plane. This keeps a box
-        // visible when a corner crosses the camera plane instead of dropping
-        // the entire ESP rectangle.
-        for (const auto& edge : boxEdges) {
-            const auto& first = clipCorners[edge[0]];
-            const auto& second = clipCorners[edge[1]];
-            const auto firstInFront = first.w > nearW;
-            const auto secondInFront = second.w > nearW;
-            if (firstInFront == secondInFront)
-                continue;
-
-            const auto denominator = second.w - first.w;
-            if (denominator == 0.0f)
-                continue;
-            const auto t = (nearW - first.w) / denominator;
-            const ClipSpaceCoordinates intersection{
-                .x = first.x + (second.x - first.x) * t,
-                .y = first.y + (second.y - first.y) * t,
-                .z = first.z + (second.z - first.z) * t,
-                .w = nearW + 0.00001f
-            };
-            includeClipPoint(intersection);
-        }
-
-        if (!hasProjectedPoint) {
-            hideBox(player);
-            return;
-        }
-
-        // Clamp the projected bounds to the viewport after collecting all
-        // front-facing corners and near-plane intersections.
-        minX = std::clamp(minX, 0.0f, 100.0f);
-        minY = std::clamp(minY, 0.0f, 100.0f);
-        maxX = std::clamp(maxX, 0.0f, 100.0f);
-        maxY = std::clamp(maxY, 0.0f, 100.0f);
-
-        const auto width = maxX - minX;
-        const auto heightPercent = maxY - minY;
-        if (width < 0.1f || heightPercent < 0.1f || width > 100.0f || heightPercent > 100.0f) {
+        const auto projected = projectBoxCorners(corners, converter);
+        if (!projected) {
             hideBox(player);
             return;
         }
@@ -257,12 +266,12 @@ private:
             return;
 
         panel.setVisible(true);
-        panel.setWidth(cs2::CUILength::percent(width));
-        panel.setHeight(cs2::CUILength::percent(heightPercent));
+        panel.setWidth(cs2::CUILength::percent(projected->width));
+        panel.setHeight(cs2::CUILength::percent(projected->height));
         // Position is relative to the parent reticle. Do not translate from
         // 50%: CSS/Panorama percentage transforms are relative to the element
         // itself, which made small boxes drift toward the screen center.
-        panel.setPosition(cs2::CUILength::percent(minX), cs2::CUILength::percent(minY));
+        panel.setPosition(cs2::CUILength::percent(projected->x), cs2::CUILength::percent(projected->y));
         panel.setBackgroundColor(cs2::Color{0, 0, 0, 0});
         panel.setBorder(cs2::CUILength::pixels(1.0f), playerPawn.isEnemy().value_or(true)
             ? cs2::Color{255, 80, 80, 230}
