@@ -176,6 +176,9 @@ public:
     using SetViewAngles = void(cs2::CCSGOInput*, int, float*);
     using GetViewAngles = float*(cs2::CCSGOInput*, int);
     using CreateMoveUserCmd = bool(cs2::CCSGOInput*, int, void*);
+    // CCSGOInput::WriteMoveCrc (slot 7 in the current GameSense/Osiris-derived layout).
+    // CUserCmd stays opaque here so the hook layer does not own protobuf layout.
+    using WriteMoveCrc = std::uint64_t(cs2::CCSGOInput*, void*);
 
     CSGOInputHook(cs2::CCSGOInput** inputPointer, cs2::CCSGOInput::CreateMove* expectedCreateMove,
         CreateMoveUserCmd* expectedCreateMoveUserCmd, SetViewAngles* setViewAngles, GetViewAngles* getViewAngles,
@@ -190,6 +193,16 @@ public:
     }
 
     [[nodiscard]] cs2::CCSGOInput::CreateMove* getOriginalCreateMove() const noexcept { return originalCreateMove; }
+
+    void setWriteMoveCrcCallback(CSGOInputWriteMoveCrcCallback callback) noexcept
+    {
+        writeMoveCrcCallback = callback;
+    }
+
+    [[nodiscard]] bool hasWriteMoveCrcHook() const noexcept
+    {
+        return originalWriteMoveCrc != nullptr;
+    }
 
     [[nodiscard]] bool hasUserCmdHook() const noexcept
     {
@@ -238,6 +251,14 @@ public:
         }
         createMoveSlot = slot;
 
+        // The WriteMoveCrc slot is separate from CreateMove and must be present
+        // in this build's input vtable before we replace it. The original is
+        // retained and always called after the optional pre-serialization callback.
+        constexpr std::size_t kWriteMoveCrcVtableSlot = 7;
+        if (length > kWriteMoveCrcVtableSlot && (*objectVmt)[kWriteMoveCrcVtableSlot] != 0) {
+            originalWriteMoveCrc = hook.hook(kWriteMoveCrcVtableSlot, &onWriteMoveCrc);
+        }
+
 #if IS_WIN64()
         if (expectedCreateMoveUserCmd
             && userCmdFunctionDetour.install(reinterpret_cast<void*>(expectedCreateMoveUserCmd),
@@ -259,6 +280,7 @@ public:
         if (activeInstance == this) activeInstance = nullptr;
         originalCreateMove = nullptr;
         originalCreateMoveUserCmd = nullptr;
+        originalWriteMoveCrc = nullptr;
     }
 
 private:
@@ -366,6 +388,17 @@ private:
         return CUserCmdView::setViewAngles(userCmd, angles);
     }
 
+    static std::uint64_t onWriteMoveCrc(cs2::CCSGOInput* thisptr, void* userCmd) noexcept
+    {
+        const auto instance = activeInstance;
+        if (!instance || !instance->originalWriteMoveCrc)
+            return 0;
+
+        if (instance->writeMoveCrcCallback)
+            instance->writeMoveCrcCallback(thisptr, userCmd);
+        return instance->originalWriteMoveCrc(thisptr, userCmd);
+    }
+
     static bool onCreateMoveUserCmd(cs2::CCSGOInput* thisptr, int slot, void* userCmd) noexcept
     {
         const auto instance = activeInstance;
@@ -390,6 +423,7 @@ private:
     ConfigVariables* configVariables{};
     CSGOInputCreateMoveCallback createMoveCallback{};
     CSGOInputUserCmdCallback userCmdCallback{};
+    CSGOInputWriteMoveCrcCallback writeMoveCrcCallback{};
     VmtLengthCalculator vmtLengthCalculator;
     VmtSwapper hook;
 #if IS_WIN64()
@@ -397,5 +431,6 @@ private:
 #endif
     cs2::CCSGOInput::CreateMove* originalCreateMove{nullptr};
     CreateMoveUserCmd* originalCreateMoveUserCmd{nullptr};
+    WriteMoveCrc* originalWriteMoveCrc{nullptr};
     std::size_t createMoveSlot{};
 };
