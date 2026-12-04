@@ -69,6 +69,11 @@ public:
         }
     }
 
+    [[nodiscard]] static bool isInitialized() noexcept
+    {
+        return globalContext.isInitialized();
+    }
+
     [[nodiscard]] static GlobalContext& instance() noexcept
     {
         return *globalContext;
