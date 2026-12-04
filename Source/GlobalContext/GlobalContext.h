@@ -187,7 +187,7 @@ public:
         if (!context.patternSearchResultsReady.load(std::memory_order_acquire))
             return false;
 
-        const auto& partialContext = context.deferredCompleteContext.partial();
+        const auto partialContext = context.deferredCompleteContext.partial();
         context.deferredCompleteContext.makeComplete(
             partialContext.peepEventsHook,
             partialContext.sdlGetKeyboardState,
