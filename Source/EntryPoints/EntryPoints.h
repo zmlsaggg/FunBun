@@ -36,9 +36,10 @@ static unsigned int panoramaGuiRetryCounter = 63;
     hookContext.config().init();
     hookContext.config().scheduleLoad();
     hookContext.hooks().viewRenderHook.install();
-    // Install only when the current build signatures and live vtable agree.
-    // Fly uses the command callback when available and a guarded velocity fallback otherwise.
-    (void)hookContext.hooks().csgoInputHook.install();
+    // Startup isolation: leave CSGOInput hooks disabled while diagnosing the
+    // injection crash. This removes both the input VMT swap and the inline
+    // CreateMoveUserCmd detour from the first initialization pass. Re-enable
+    // only after the remaining startup path is verified stable.
     tryInitializePanoramaGUI(hookContext);
 }
 
