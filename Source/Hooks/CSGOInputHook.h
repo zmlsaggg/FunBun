@@ -251,13 +251,10 @@ public:
         }
         createMoveSlot = slot;
 
-        // The WriteMoveCrc slot is separate from CreateMove and must be present
-        // in this build's input vtable before we replace it. The original is
-        // retained and always called after the optional pre-serialization callback.
-        constexpr std::size_t kWriteMoveCrcVtableSlot = 7;
-        if (length > kWriteMoveCrcVtableSlot && (*objectVmt)[kWriteMoveCrcVtableSlot] != 0) {
-            originalWriteMoveCrc = hook.hook(kWriteMoveCrcVtableSlot, &onWriteMoveCrc);
-        }
+        // Do not patch the guessed WriteMoveCrc slot. Its index and ABI are
+        // not validated against the current client.dll build; an incorrect VMT
+        // entry can freeze or crash the game during the first command cycle.
+        // Keep this hook disabled until a build-specific target is verified.
 
 #if IS_WIN64()
         if (expectedCreateMoveUserCmd
