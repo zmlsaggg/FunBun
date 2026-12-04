@@ -26,7 +26,15 @@ DWORD WINAPI initializeGlobalContextThread(void*) noexcept
 {
     // GlobalContext performs module discovery and installs the SDL bootstrap
     // hook. Never do that while the Windows loader lock is held by DllMain.
-    GlobalContext::initializeInstance();
+    // Retry briefly because an injector may attach while CS2 is still loading
+    // its client, Panorama, or SDL modules. The worker never blocks LoadLibrary.
+    constexpr unsigned int maxAttempts = 300;
+    for (unsigned int attempt = 0; attempt < maxAttempts; ++attempt) {
+        GlobalContext::initializeInstance();
+        if (GlobalContext::isInitialized())
+            return 0;
+        Sleep(100);
+    }
     return 0;
 }
 
