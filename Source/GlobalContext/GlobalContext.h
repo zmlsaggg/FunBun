@@ -49,18 +49,28 @@ public:
     {
         if (!globalContext.isInitialized()) {
             auto clientDLL = DynamicLibrary{cs2::CLIENT_DLL};
+            auto tier0DLL = DynamicLibrary{cs2::TIER0_DLL};
+            auto soundSystemDLL = DynamicLibrary{cs2::SOUNDSYSTEM_DLL};
+            auto fileSystemDLL = DynamicLibrary{cs2::FILESYSTEM_DLL};
             auto panoramaDLL = DynamicLibrary{cs2::PANORAMA_DLL};
             auto sdlDll = SdlDll{};
+            auto sceneSystemDLL = DynamicLibrary{cs2::SCENESYSTEM_DLL};
 
-            // Do not construct PatternFinders with missing module images or
-            // unresolved SDL exports. Injection can happen during game startup;
-            // in that case leave the bootstrap inactive instead of dereferencing
-            // an invalid module/export address.
-            if (!clientDLL || !panoramaDLL || !sdlDll
-                || !sdlDll.peepEvents() || !sdlDll.getKeyboardState()
-                || clientDLL.getCodeSection().raw().empty()
-                || panoramaDLL.getCodeSection().raw().empty()
-                || sdlDll.getCodeSection().raw().empty())
+            // PartialGlobalContext constructs a PatternFinder for every one of
+            // these modules. Validate the complete set before constructing it:
+            // a non-null module handle alone is not enough if its PE code section
+            // is absent or malformed.
+            const auto hasCodeSection = [](const DynamicLibrary& module) noexcept {
+                return static_cast<bool>(module) && !module.getCodeSection().raw().empty();
+            };
+            if (!hasCodeSection(clientDLL)
+                || !hasCodeSection(tier0DLL)
+                || !hasCodeSection(soundSystemDLL)
+                || !hasCodeSection(fileSystemDLL)
+                || !hasCodeSection(panoramaDLL)
+                || !hasCodeSection(sdlDll)
+                || !hasCodeSection(sceneSystemDLL)
+                || !sdlDll.peepEvents() || !sdlDll.getKeyboardState())
                 return;
 
             alignas(FreeMemoryRegionList::minimumAlignment()) static constinit std::byte storage[build::MEMORY_CAPACITY];
