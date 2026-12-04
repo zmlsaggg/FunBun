@@ -31,8 +31,12 @@ DWORD WINAPI initializeGlobalContextThread(void*) noexcept
     constexpr unsigned int maxAttempts = 300;
     for (unsigned int attempt = 0; attempt < maxAttempts; ++attempt) {
         GlobalContext::initializeInstance();
-        if (GlobalContext::isInitialized())
+        if (GlobalContext::isInitialized()) {
+            // Pattern scanning touches only loaded module code sections; do it
+            // here, not in the first SDL_PeepEvents callback on the game thread.
+            GlobalContext::instance().preparePatternSearchResults();
             return 0;
+        }
         Sleep(100);
     }
     return 0;
@@ -64,6 +68,8 @@ extern "C" BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID) noexcep
 void __attribute__((constructor)) DllEntryPoint()
 {
     GlobalContext::initializeInstance();
+    if (GlobalContext::isInitialized())
+        GlobalContext::instance().preparePatternSearchResults();
 }
 
 #endif
