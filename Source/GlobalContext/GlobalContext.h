@@ -1,6 +1,9 @@
 #pragma once
 
+#include <atomic>
 #include <cstddef>
+#include <optional>
+#include <utility>
 #include <cstdint>
 #include <span>
 
@@ -153,24 +156,57 @@ public:
         return deferredCompleteContext.isComplete();
     }
 
-    [[NOINLINE]] void initCompleteContextFromGameThread() noexcept
+    // Called only by the bootstrap worker. It scans immutable module code
+    // sections and publishes the completed result set with release semantics.
+    void preparePatternSearchResults() noexcept
     {
-        const auto partialContext = deferredCompleteContext.partial();
-        deferredCompleteContext.makeComplete(
+        const auto& partialContext = deferredCompleteContext.partial();
+        preparedPatternSearchResults.emplace(MemoryPatterns{partialContext.patternFinders});
+        patternSearchResultsReady.store(true, std::memory_order_release);
+    }
+
+    [[nodiscard]] static sdl3::SDL_PeepEvents* originalPeepEvents() noexcept
+    {
+        if (!globalContext.isInitialized())
+            return nullptr;
+
+        auto& context = *globalContext;
+        if (context.isComplete())
+            return context.fullContext().hooks.peepEventsHook.original;
+        return context.deferredCompleteContext.partial().peepEventsHook.original;
+    }
+
+    [[nodiscard]] static bool initCompleteContextFromGameThreadIfReady() noexcept
+    {
+        if (!globalContext.isInitialized())
+            return false;
+
+        auto& context = *globalContext;
+        if (context.isComplete())
+            return true;
+        if (!context.patternSearchResultsReady.load(std::memory_order_acquire))
+            return false;
+
+        const auto partialContext = context.deferredCompleteContext.partial();
+        context.deferredCompleteContext.makeComplete(
             partialContext.peepEventsHook,
             partialContext.sdlGetKeyboardState,
             partialContext.clientDLL,
             partialContext.panoramaDLL,
-            MemoryPatterns{partialContext.patternFinders},
+            std::move(*context.preparedPatternSearchResults),
             Tier0Dll{},
             &GlobalContext::onCreateMove,
             &GlobalContext::onCreateMoveUserCmd
         );
+        context.preparedPatternSearchResults.reset();
+        return true;
     }
 
 private:
     FreeMemoryRegionList _freeRegionList;
     DeferredCompleteObject<PartialGlobalContext, FullGlobalContext> deferredCompleteContext;
+    std::optional<AllMemoryPatternSearchResults> preparedPatternSearchResults;
+    std::atomic_bool patternSearchResultsReady{false};
 
     static constinit ManuallyDestructible<GlobalContext> globalContext;
 };
