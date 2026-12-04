@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Config/ConfigState.h>
+#include <utility>
 #include <CS2/Classes/CLoopModeGame.h>
 #include <GameClient/ConVars/ConVarsBase.h>
 #include <GameClient/FileNameSymbolTableState.h>
@@ -52,10 +53,10 @@
 
 struct FullGlobalContext {
     FullGlobalContext(PeepEventsHook peepEventsHook, sdl3::SDL_GetKeyboardState* getKeyboardState,
-        DynamicLibrary clientDLL, DynamicLibrary panoramaDLL, const MemoryPatterns& memoryPatterns,
+        DynamicLibrary clientDLL, DynamicLibrary panoramaDLL, AllMemoryPatternSearchResults&& preparedPatternSearchResults,
         Tier0Dll tier0Dll, CSGOInputCreateMoveCallback createMoveCallback,
         CSGOInputUserCmdCallback userCmdCallback) noexcept
-         : worldRendererDLL{WorldRendererDll{}}, schemaSystem{DynamicLibrary{cs2::SCHEMASYSTEM_DLL}}, econEntityOffsets{schemaSystem}, econItemViewOffsets{schemaSystem}, econAttributeContainerOffsets{schemaSystem}, patternSearchResults{memoryPatterns}
+         : worldRendererDLL{WorldRendererDll{}}, schemaSystem{DynamicLibrary{cs2::SCHEMASYSTEM_DLL}}, econEntityOffsets{schemaSystem}, econItemViewOffsets{schemaSystem}, econAttributeContainerOffsets{schemaSystem}, patternSearchResults{std::move(preparedPatternSearchResults)}
         , fileNameSymbolTableState{tier0Dll}
         , memAllocState{tier0Dll}
         , stylePropertySymbolsAndVMTs{StylePropertySymbolMap{patternSearchResults.get<PointerToStylePropertySymbols>()}, VmtFinder{panoramaDLL.getVmtFinderParams()}}
