@@ -48,10 +48,30 @@ public:
     static void initializeInstance() noexcept
     {
         if (!globalContext.isInitialized()) {
+            auto clientDLL = DynamicLibrary{cs2::CLIENT_DLL};
+            auto panoramaDLL = DynamicLibrary{cs2::PANORAMA_DLL};
+            auto sdlDll = SdlDll{};
+
+            // Do not construct PatternFinders with missing module images or
+            // unresolved SDL exports. Injection can happen during game startup;
+            // in that case leave the bootstrap inactive instead of dereferencing
+            // an invalid module/export address.
+            if (!clientDLL || !panoramaDLL || !sdlDll
+                || !sdlDll.peepEvents() || !sdlDll.getKeyboardState()
+                || clientDLL.getCodeSection().raw().empty()
+                || panoramaDLL.getCodeSection().raw().empty()
+                || sdlDll.getCodeSection().raw().empty())
+                return;
+
             alignas(FreeMemoryRegionList::minimumAlignment()) static constinit std::byte storage[build::MEMORY_CAPACITY];
-            globalContext.initialize(storage, DynamicLibrary{cs2::CLIENT_DLL}, DynamicLibrary{cs2::PANORAMA_DLL}, SdlDll{});
+            globalContext.initialize(storage, clientDLL, panoramaDLL, sdlDll);
             globalContext->deferredCompleteContext.partial().enableIfValid();
         }
+    }
+
+    [[nodiscard]] static bool isInitialized() noexcept
+    {
+        return globalContext.isInitialized();
     }
 
     [[nodiscard]] static GlobalContext& instance() noexcept
