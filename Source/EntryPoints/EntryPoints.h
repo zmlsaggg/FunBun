@@ -35,7 +35,8 @@ static unsigned int panoramaGuiRetryCounter = 63;
     // bounded rate until the main-menu panels are available.
     hookContext.config().init();
     hookContext.config().scheduleLoad();
-    hookContext.hooks().viewRenderHook.install();
+    // Keep ViewRenderHook disabled during startup isolation. Its VMT swap
+    // is the next independent hook under test after CSGOInput was excluded.
     // Startup isolation: leave CSGOInput hooks disabled while diagnosing the
     // injection crash. This removes both the input VMT swap and the inline
     // CreateMoveUserCmd detour from the first initialization pass. Re-enable
