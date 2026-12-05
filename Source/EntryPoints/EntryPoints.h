@@ -38,12 +38,10 @@ static unsigned int panoramaGuiRetryCounter = 63;
     // bounded rate until the main-menu panels are available.
     hookContext.config().init();
     hookContext.config().scheduleLoad();
-    // Keep ViewRenderHook disabled during startup isolation. Its VMT swap
-    // is the next independent hook under test after CSGOInput was excluded.
-    // Startup isolation: leave CSGOInput hooks disabled while diagnosing the
-    // injection crash. This removes both the input VMT swap and the inline
-    // CreateMoveUserCmd detour from the first initialization pass. Re-enable
-    // only after the remaining startup path is verified stable.
+    // Restore the render pipeline independently of command-processing hooks.
+    // Entity classification is initialized lazily from the first render call,
+    // after the engine has populated its live entity-class map.
+    hookContext.hooks().viewRenderHook.install();
     tryInitializePanoramaGUI(hookContext);
 }
 
@@ -112,10 +110,20 @@ int SDLHook_PeepEvents(void* events, int numevents, int action, unsigned minType
 void ViewRenderHook_onRenderStart(cs2::CViewRender* thisptr) noexcept
 {
     HookContext<GlobalContext> hookContext;
-    hookContext.clearRenderHookState();
     const auto originalOnRenderStart = hookContext.hooks().viewRenderHook.getOriginalOnRenderStart();
     if (!originalOnRenderStart)
         return;
+
+    // The entity-class table is not guaranteed to be populated at context
+    // promotion. Retry on render frames and do not enter any entity-dependent
+    // visual path until the complete class map has been validated.
+    if (!hookContext.entityClassifier().isInitialized()
+        && !hookContext.entityClassifier().init(hookContext)) {
+        originalOnRenderStart(thisptr);
+        return;
+    }
+
+    hookContext.clearRenderHookState();
     originalOnRenderStart(thisptr);
     hookContext.make<InWorldPanels>().updateState();
     SoundWatcher<decltype(hookContext)> soundWatcher{hookContext.soundWatcherState(), hookContext};
