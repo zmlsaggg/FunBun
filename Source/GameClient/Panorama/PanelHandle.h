@@ -26,7 +26,14 @@ struct PanelHandle {
             return utils::lvalue<decltype(panel)>(panel);
 
         auto&& panel = std::forward<F>(f)();
-        handle = panel.getHandle();
+        // A missing HUD reticle or failed Panorama panel creation returns a
+        // null panel wrapper. Never ask it for an engine handle: getHandle()
+        // ultimately reads panel memory and must not receive nullptr.
+        if (panel)
+            handle = panel.getHandle();
+        else
+            handle = {};
+
         return utils::lvalue<decltype(panel)>(panel);
     }
 
