@@ -38,9 +38,9 @@ static unsigned int panoramaGuiRetryCounter = 63;
     // bounded rate until the main-menu panels are available.
     hookContext.config().init();
     hookContext.config().scheduleLoad();
-    // Keep ViewRender disabled: the previous known-good build initializes
-    // Panorama without installing this render VMT hook. Re-enable only after
-    // the hook ABI and target object lifetime are independently verified.
+    // Restore the render callback: it drives the existing player ESP and HUD
+    // entity loop. EntityClassifier now tolerates missing non-player classes.
+    hookContext.hooks().viewRenderHook.install();
     tryInitializePanoramaGUI(hookContext);
 }
 
