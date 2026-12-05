@@ -49,22 +49,16 @@ static unsigned int panoramaGuiRetryCounter = 63;
 
 int SDLHook_PeepEvents(void* events, int numevents, int action, unsigned minType, unsigned maxType) noexcept
 {
-    const auto initInProgress = !HookContext<GlobalContext>::isGlobalContextComplete();
-    if (initInProgress && !GlobalContext::initCompleteContextFromGameThreadIfReady()) {
-        // Never stall the event pump while the bootstrap worker scans module
-        // code. The partial context retains the original SDL function pointer.
+    // Diagnostic stage 3: verify SDL hook installation and callback dispatch
+    // independently. Do not promote FullGlobalContext or initialize the GUI yet.
+    if (!HookContext<GlobalContext>::isGlobalContextComplete()) {
         const auto original = GlobalContext::originalPeepEvents();
         return original ? original(events, numevents, action, minType, maxType) : 0;
     }
 
-    HookContext<GlobalContext> hookContext;
-
-    if (initInProgress)
-        finishInit(hookContext);
-    else if (!hookContext.template make<PanoramaGUI>().isInitialized())
-        tryInitializePanoramaGUI(hookContext);
-
-    const auto original = hookContext.hooks().peepEventsHook.original;
+    // FullGlobalContext promotion is intentionally disabled in this test,
+    // so the callback must remain a transparent pass-through.
+    const auto original = GlobalContext::originalPeepEvents();
     if (!original)
         return 0;
 
