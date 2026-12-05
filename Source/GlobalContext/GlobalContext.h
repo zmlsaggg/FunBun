@@ -78,9 +78,10 @@ public:
 
             alignas(FreeMemoryRegionList::minimumAlignment()) static constinit std::byte storage[build::MEMORY_CAPACITY];
             globalContext.initialize(storage, clientDLL, panoramaDLL, sdlDll);
-            // Diagnostic isolation: intentionally do not install PeepEventsHook.
-            // The next test will determine whether the partial context itself is
-            // safe before reintroducing signature scanning and the SDL callback.
+            // Diagnostic stage 3: install the SDL callback after the bootstrap
+            // scan has been moved off-thread. The callback remains pass-through
+            // until FullGlobalContext promotion is tested independently.
+            globalContext->deferredCompleteContext.partial().enableIfValid();
         }
     }
 
