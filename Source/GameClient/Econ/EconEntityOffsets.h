@@ -9,6 +9,8 @@
 // unavailable; callers must not write econ fields unless every required field
 // has been resolved.
 struct EconEntityOffsets {
+    EconEntityOffsets() = default;
+
     explicit EconEntityOffsets(auto&& schemaSystem) noexcept
         : attributeManager{resolve(schemaSystem, "m_AttributeManager")}
         , fallbackPaintKit{resolve(schemaSystem, "m_nFallbackPaintKit")}

@@ -9,6 +9,8 @@
 // mutation and model refresh are deliberately separate: resolving these fields
 // does not imply that changing them alone is sufficient to update a weapon.
 struct EconItemViewOffsets {
+    EconItemViewOffsets() = default;
+
     explicit EconItemViewOffsets(auto&& schemaSystem) noexcept
         : itemDefinitionIndex{resolve(schemaSystem, "m_iItemDefinitionIndex")}
         , entityQuality{resolve(schemaSystem, "m_iEntityQuality")}
