@@ -29,7 +29,10 @@ static unsigned int panoramaGuiRetryCounter = 63;
 
 [[NOINLINE]] void finishInit(auto& hookContext)
 {
-    hookContext.entityClassifier().init(hookContext);
+    // Diagnostic isolation: defer EntitySystem class enumeration until its
+    // runtime readiness is validated. The previous eager lookup ran on the
+    // first SDL event immediately after context promotion and could dereference
+    // partially initialized entity-system data during injection.
 
     // Initialize the core once; Panorama GUI initialization is retried at a
     // bounded rate until the main-menu panels are available.
