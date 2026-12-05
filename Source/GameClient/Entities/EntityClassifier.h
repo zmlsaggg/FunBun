@@ -12,6 +12,7 @@
 
 #include <CS2/Classes/Entities/C_BaseCSGrenadeProjectile.h>
 #include <CS2/Classes/Entities/C_BaseModelEntity.h>
+#include <CS2/Classes/Entities/C_CSPlayerPawn.h>
 #include <CS2/Classes/Entities/C_CSWeaponBase.h>
 #include <CS2/Classes/EntitySystem/CEntityClass.h>
 #include <CS2/Constants/EntityClasses.h>
@@ -73,44 +74,99 @@ private:
 
 class EntityClassifier {
 public:
-    void init(auto& hookContext) noexcept
+    [[nodiscard]] bool isInitialized() const noexcept
     {
-        cs2::kEntityClassNames.forEach([i = 0u, &hookContext, this](const auto typeName) mutable {
-            const auto entityClass = hookContext.template make<EntitySystem>().findEntityClass(typeName);
-            auto j = i;
-            while (j > 0 && std::less{}(entityClass, entityClasses[j - 1])) {
-                entityClasses[j] = entityClasses[j - 1];
-                entityClassIndexToTypeIndex[j] = entityClassIndexToTypeIndex[j - 1];
-                --j;
+        return initialized;
+    }
+
+    [[nodiscard]] bool init(auto& hookContext) noexcept
+    {
+        if (initialized)
+            return true;
+
+        auto entitySystem = hookContext.template make<EntitySystem>();
+        if (!entitySystem.hasEntityClasses())
+            return false;
+
+        constexpr auto kClassCount = std::tuple_size_v<cs2::EntityClasses>;
+        constexpr auto kInvalidIndex = (std::numeric_limits<EntityTypeInfo::Index>::max)();
+        std::array<const cs2::CEntityClass*, kClassCount> resolvedClasses{};
+        std::array<EntityTypeInfo::Index, kClassCount> sortedClassIndexToTypeIndex{};
+        std::array<EntityTypeInfo::Index, kClassCount> typeIndexToSortedClassIndex{};
+        typeIndexToSortedClassIndex.fill(kInvalidIndex);
+
+        // A single missing, non-player class must not disable the entire ESP
+        // pipeline. Keep only classes that are actually present, sorted by
+        // pointer for classifyEntity(), and retain their original type index.
+        std::size_t resolvedCount = 0;
+        std::size_t typeIndex = 0;
+        cs2::kEntityClassNames.forEach([&](const auto typeName) {
+            const auto currentTypeIndex = typeIndex++;
+            const auto entityClass = entitySystem.findEntityClass(typeName);
+            if (!entityClass)
+                return;
+
+            auto insertAt = resolvedCount;
+            while (insertAt > 0 && std::less{}(entityClass, resolvedClasses[insertAt - 1])) {
+                resolvedClasses[insertAt] = resolvedClasses[insertAt - 1];
+                sortedClassIndexToTypeIndex[insertAt] = sortedClassIndexToTypeIndex[insertAt - 1];
+                --insertAt;
             }
-            entityClasses[j] = entityClass;
-            entityClassIndexToTypeIndex[j] = static_cast<EntityTypeInfo::Index>(i);
-            ++i;
+            resolvedClasses[insertAt] = entityClass;
+            sortedClassIndexToTypeIndex[insertAt] = static_cast<EntityTypeInfo::Index>(currentTypeIndex);
+            ++resolvedCount;
         });
 
-        for (std::size_t i = 0; i < std::tuple_size_v<cs2::EntityClasses>; ++i)
-            entityTypeIndexToClassIndex[entityClassIndexToTypeIndex[i]] = static_cast<EntityTypeInfo::Index>(i);
+        constexpr auto playerTypeIndex = utils::typeIndex<cs2::C_CSPlayerPawn, cs2::EntityClasses>();
+        if (resolvedCount == 0 || typeIndexToSortedClassIndex.size() <= playerTypeIndex)
+            return false;
+
+        for (std::size_t sortedIndex = 0; sortedIndex < resolvedCount; ++sortedIndex)
+            typeIndexToSortedClassIndex[sortedClassIndexToTypeIndex[sortedIndex]] = static_cast<EntityTypeInfo::Index>(sortedIndex);
+
+        // Player classification is essential for player ESP. Retry on later
+        // frames if the engine has not published that particular class yet.
+        if (typeIndexToSortedClassIndex[playerTypeIndex] == kInvalidIndex)
+            return false;
+
+        entityClasses = resolvedClasses;
+        entityClassIndexToTypeIndex = sortedClassIndexToTypeIndex;
+        entityTypeIndexToClassIndex = typeIndexToSortedClassIndex;
+        classCount = resolvedCount;
+        initialized = true;
+        return true;
     }
 
     template <typename EntityType>
     [[nodiscard]] bool entityIs(const cs2::CEntityClass* entityClass) const noexcept
     {
-        return entityClass != nullptr && entityClass == entityClasses[entityTypeIndexToClassIndex[utils::typeIndex<EntityType, cs2::EntityClasses>()]];
+        if (!initialized || !entityClass)
+            return false;
+
+        constexpr auto typeIndex = utils::typeIndex<EntityType, cs2::EntityClasses>();
+        if (typeIndex >= entityTypeIndexToClassIndex.size())
+            return false;
+        const auto sortedIndex = entityTypeIndexToClassIndex[typeIndex];
+        return sortedIndex != (std::numeric_limits<EntityTypeInfo::Index>::max)()
+            && entityClass == entityClasses[sortedIndex];
     }
 
     [[nodiscard]] EntityTypeInfo classifyEntity(const cs2::CEntityClass* entityClass) const noexcept
     {
-        if (entityClass == nullptr)
+        if (!initialized || !entityClass)
             return {};
 
-        const auto it = std::ranges::lower_bound(entityClasses, entityClass);
-        if (it != entityClasses.end() && *it == entityClass)
+        const auto end = entityClasses.begin() + classCount;
+        const auto it = std::ranges::lower_bound(entityClasses.begin(), end, entityClass);
+        if (it != end && *it == entityClass)
             return EntityTypeInfo{entityClassIndexToTypeIndex[std::distance(entityClasses.begin(), it)]};
         return {};
     }
 
 private:
-    std::array<const cs2::CEntityClass*, std::tuple_size_v<cs2::EntityClasses>> entityClasses;
-    std::array<EntityTypeInfo::Index, std::tuple_size_v<cs2::EntityClasses>> entityTypeIndexToClassIndex;
-    std::array<EntityTypeInfo::Index, std::tuple_size_v<cs2::EntityClasses>> entityClassIndexToTypeIndex;
+    std::array<const cs2::CEntityClass*, std::tuple_size_v<cs2::EntityClasses>> entityClasses{};
+    std::array<EntityTypeInfo::Index, std::tuple_size_v<cs2::EntityClasses>> entityTypeIndexToClassIndex{};
+    std::array<EntityTypeInfo::Index, std::tuple_size_v<cs2::EntityClasses>> entityClassIndexToTypeIndex{};
+    std::size_t classCount{0};
+    bool initialized{false};
 };
