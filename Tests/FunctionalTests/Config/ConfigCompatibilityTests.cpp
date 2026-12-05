@@ -180,6 +180,17 @@ protected:
         get<spinbot_vars::Mode>() = 0;
         get<spinbot_vars::Speed>() = 2;
         get<spinbot_vars::PitchMode>() = 0;
+        get<anti_aim_vars::Enabled>() = false;
+        get<anti_aim_vars::Pitch>() = 0;
+        get<anti_aim_vars::Yaw>() = 0;
+        get<anti_aim_vars::SpinRange>() = 2;
+        get<anti_aim_vars::JitterRange>() = 45;
+        get<anti_aim_vars::ManualDirection>() = 0;
+        get<anti_aim_vars::AtTargets>() = false;
+        get<anti_aim_vars::AvoidBackstab>() = false;
+        get<anti_aim_vars::DisableWhileUse>() = true;
+        get<anti_aim_vars::DisableWhileGrenade>() = true;
+        get<anti_aim_vars::DisableWhileLadder>() = true;
         get<triggerbot_vars::Enabled>() = false;
         get<triggerbot_vars::DelayTicks>() = 0;
         get<triggerbot_vars::AimTimeMs>() = 0;
