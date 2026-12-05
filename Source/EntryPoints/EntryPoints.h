@@ -41,6 +41,15 @@ static unsigned int panoramaGuiRetryCounter = 63;
     // Restore the render callback: it drives the existing player ESP and HUD
     // entity loop. EntityClassifier now tolerates missing non-player classes.
     hookContext.hooks().viewRenderHook.install();
+#if IS_WIN64()
+    // Install only after FullGlobalContext has published the pattern results.
+    // CSGOInputHook independently validates the live CCSGOInput VMT target;
+    // its optional CreateMoveUserCmd detour additionally checks the current
+    // function prologue and fails closed when the client build differs.
+    // This activates the command callback path used by Triggerbot/Fly without
+    // guessing a WriteMoveCrc slot or patching an unverified VMT entry.
+    (void)hookContext.hooks().csgoInputHook.install();
+#endif
     tryInitializePanoramaGUI(hookContext);
 }
 

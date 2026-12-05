@@ -620,11 +620,13 @@ u8R"(
   var antiAimSection = createSection(antiAimTab, 'Anti-Aim / Spinbot');
   createOnOffDropDown(antiAimSection, "Enable Anti-Aim", 'combat', 'spinbot_enabled');
   separator(antiAimSection);
-  createDropDown(antiAimSection, "Yaw mode", 'combat', 'spinbot_mode', ['Spin', 'Jitter', 'Static']);
+  createDropDown(antiAimSection, "Yaw mode", 'combat', 'spinbot_mode', ['Off', 'Backward', 'Spin', 'Jitter']);
   separator(antiAimSection);
-  createDropDown(antiAimSection, "Yaw speed", 'combat', 'spinbot_speed', ['Slow', 'Medium', 'Fast', 'Very fast', 'Maximum']);
+  createDropDown(antiAimSection, "Spin speed", 'combat', 'spinbot_speed', ['Slow', 'Medium', 'Fast', 'Very fast', 'Maximum']);
   separator(antiAimSection);
   createDropDown(antiAimSection, "Pitch mode", 'combat', 'spinbot_pitch_mode', ['Off', 'Down', 'Up', 'Level']);
+  separator(antiAimSection);
+  createDropDown(antiAimSection, "Manual direction", 'combat', 'antiaim_manual_direction', ['None', 'Left', 'Right', 'Back']);
 
   var triggerbotTab = createSubTab(combat, 'triggerbot');
   var triggerbotSection = createSection(triggerbotTab, 'Triggerbot');

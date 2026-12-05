@@ -9,6 +9,8 @@
 
 #include <Config/ConfigVariables.h>
 #include <Features/Combat/Spinbot/SpinbotConfigVariables.h>
+#include <Features/Combat/AntiAim/AntiAimConfigVariables.h>
+#include <Features/Combat/AntiAim/AntiAimMath.h>
 #include <CS2/Classes/CCSGOInput.h>
 #include <GameClient/Input/CUserCmdView.h>
 #include "CSGOInputCallback.h"
@@ -348,40 +350,57 @@ private:
 
     [[nodiscard]] bool applyCommandAntiAim(void* userCmd) noexcept
     {
-        if (!configVariables || !configVariables->getVariableValue<spinbot_vars::Enabled>())
+        if (!configVariables || !configVariables->getVariableValue<anti_aim_vars::Enabled>())
             return true;
 
         CUserCmdView::ViewAngles angles{};
         if (!CUserCmdView::getViewAngles(userCmd, angles))
             return false;
 
-        constexpr float speeds[]{3.0f, 7.0f, 12.0f, 20.0f, 30.0f};
-        const auto speedIndex = std::clamp(configVariables->getVariableValue<spinbot_vars::Speed>(), 0, 4);
-        const auto mode = configVariables->getVariableValue<spinbot_vars::Mode>();
-        if (mode == 1) {
-            jitterPositive = !jitterPositive;
-            angles.yaw += jitterPositive ? speeds[speedIndex] : -speeds[speedIndex];
-        } else if (mode == 2) {
-            angles.yaw = 180.0f;
-        } else {
-            angles.yaw += speeds[speedIndex];
-        }
+        using anti_aim::ManualDirection;
+        using anti_aim::PitchMode;
+        using anti_aim::YawMode;
 
-        switch (std::clamp(configVariables->getVariableValue<spinbot_vars::PitchMode>(), 0, 3)) {
-        case 1:
-            angles.pitch = 89.0f;
+        const auto pitchMode = static_cast<PitchMode>(
+            std::clamp(configVariables->getVariableValue<anti_aim_vars::Pitch>(), 0, 3));
+        const auto yawMode = static_cast<YawMode>(
+            std::clamp(configVariables->getVariableValue<anti_aim_vars::Yaw>(), 0, 4));
+        const auto manualDirection = static_cast<ManualDirection>(
+            std::clamp(configVariables->getVariableValue<anti_aim_vars::ManualDirection>(), 0, 3));
+
+        constexpr float spinSpeeds[]{3.0f, 7.0f, 12.0f, 20.0f, 30.0f};
+        const auto speedIndex = std::clamp(
+            configVariables->getVariableValue<anti_aim_vars::SpinRange>(), 0, 4);
+        const auto spinOffset = spinSpeeds[speedIndex];
+
+        jitterPositive = !jitterPositive;
+        const auto jitterRange = static_cast<float>(std::clamp(
+            configVariables->getVariableValue<anti_aim_vars::JitterRange>(), 0, 180));
+        const auto jitterOffset = jitterPositive ? jitterRange : -jitterRange;
+
+        auto targetYaw = angles.yaw;
+        const auto nextPitch = anti_aim::pitchForMode(pitchMode, angles.pitch);
+        auto nextYaw = anti_aim::yawForMode(
+            yawMode, angles.yaw, targetYaw, spinOffset, jitterOffset);
+
+        switch (manualDirection) {
+        case ManualDirection::Left:
+            nextYaw = anti_aim::normalizeYaw(angles.yaw - 90.0f);
             break;
-        case 2:
-            angles.pitch = -89.0f;
+        case ManualDirection::Right:
+            nextYaw = anti_aim::normalizeYaw(angles.yaw + 90.0f);
             break;
-        case 3:
-            angles.pitch = 0.0f;
+        case ManualDirection::Back:
+            nextYaw = anti_aim::normalizeYaw(angles.yaw + 180.0f);
             break;
+        case ManualDirection::None:
         default:
             break;
         }
 
-        angles.yaw = normalizeYaw(angles.yaw);
+        angles.pitch = nextPitch;
+        angles.yaw = nextYaw;
+        angles.roll = 0.0f;
         return CUserCmdView::setViewAngles(userCmd, angles);
     }
 
