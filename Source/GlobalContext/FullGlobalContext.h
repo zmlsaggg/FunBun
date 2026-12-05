@@ -56,7 +56,7 @@ struct FullGlobalContext {
         DynamicLibrary clientDLL, DynamicLibrary panoramaDLL, AllMemoryPatternSearchResults&& preparedPatternSearchResults,
         Tier0Dll tier0Dll, CSGOInputCreateMoveCallback createMoveCallback,
         CSGOInputUserCmdCallback userCmdCallback) noexcept
-         : worldRendererDLL{WorldRendererDll{}}, schemaSystem{DynamicLibrary{cs2::SCHEMASYSTEM_DLL}}, econEntityOffsets{schemaSystem}, econItemViewOffsets{schemaSystem}, econAttributeContainerOffsets{schemaSystem}, patternSearchResults{std::move(preparedPatternSearchResults)}
+         : worldRendererDLL{WorldRendererDll{}}, schemaSystem{DynamicLibrary{cs2::SCHEMASYSTEM_DLL}}, patternSearchResults{std::move(preparedPatternSearchResults)}
         , fileNameSymbolTableState{tier0Dll}
         , memAllocState{tier0Dll}
         , stylePropertySymbolsAndVMTs{StylePropertySymbolMap{patternSearchResults.get<PointerToStylePropertySymbols>()}, VmtFinder{panoramaDLL.getVmtFinderParams()}}
@@ -85,6 +85,13 @@ struct FullGlobalContext {
             VmtLengthCalculator{clientDLL.getCodeSection(), clientDLL.getVmtSection()}}
         , sdlGetKeyboardState{getKeyboardState}
     {
+        // Econ schema offsets are intentionally not resolved during context
+        // promotion. SchemaSystem::fieldOffset() performs interface/vtable
+        // calls into the live client schema and must not run while the
+        // FullGlobalContext is being placement-constructed from the SDL hook.
+        // The default FieldOffset values remain zero, making dependent
+        // SkinChanger paths fail closed until an explicit safe initialization
+        // phase resolves and validates the current client schema.
     }
 
     OsirisDirectoryPath osirisDirectoryPath;
