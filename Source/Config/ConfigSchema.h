@@ -44,6 +44,20 @@ private:
         configConversion.uint(u8"PitchMode", loadVariable<spinbot_vars::PitchMode>(), saveVariable<spinbot_vars::PitchMode>());
         configConversion.endObject();
 
+        configConversion.beginObject(u8"AntiAim");
+        configConversion.boolean(u8"Enabled", loadVariable<anti_aim_vars::Enabled>(), saveVariable<anti_aim_vars::Enabled>());
+        configConversion.uint(u8"Pitch", loadVariable<anti_aim_vars::Pitch>(), saveVariable<anti_aim_vars::Pitch>());
+        configConversion.uint(u8"Yaw", loadVariable<anti_aim_vars::Yaw>(), saveVariable<anti_aim_vars::Yaw>());
+        configConversion.uint(u8"SpinRange", loadVariable<anti_aim_vars::SpinRange>(), saveVariable<anti_aim_vars::SpinRange>());
+        configConversion.uint(u8"JitterRange", loadVariable<anti_aim_vars::JitterRange>(), saveVariable<anti_aim_vars::JitterRange>());
+        configConversion.uint(u8"ManualDirection", loadVariable<anti_aim_vars::ManualDirection>(), saveVariable<anti_aim_vars::ManualDirection>());
+        configConversion.boolean(u8"AtTargets", loadVariable<anti_aim_vars::AtTargets>(), saveVariable<anti_aim_vars::AtTargets>());
+        configConversion.boolean(u8"AvoidBackstab", loadVariable<anti_aim_vars::AvoidBackstab>(), saveVariable<anti_aim_vars::AvoidBackstab>());
+        configConversion.boolean(u8"DisableWhileUse", loadVariable<anti_aim_vars::DisableWhileUse>(), saveVariable<anti_aim_vars::DisableWhileUse>());
+        configConversion.boolean(u8"DisableWhileGrenade", loadVariable<anti_aim_vars::DisableWhileGrenade>(), saveVariable<anti_aim_vars::DisableWhileGrenade>());
+        configConversion.boolean(u8"DisableWhileLadder", loadVariable<anti_aim_vars::DisableWhileLadder>(), saveVariable<anti_aim_vars::DisableWhileLadder>());
+        configConversion.endObject();
+
         configConversion.beginObject(u8"Triggerbot");
         configConversion.boolean(u8"Enabled", loadVariable<triggerbot_vars::Enabled>(), saveVariable<triggerbot_vars::Enabled>());
         configConversion.uint(u8"DelayTicks", loadVariable<triggerbot_vars::DelayTicks>(), saveVariable<triggerbot_vars::DelayTicks>());
