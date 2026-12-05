@@ -7,6 +7,8 @@
 
 // Resolves the embedded item-view member of the client's attribute container.
 struct EconAttributeContainerOffsets {
+    EconAttributeContainerOffsets() = default;
+
     explicit EconAttributeContainerOffsets(auto&& schemaSystem) noexcept
         : item{schemaSystem.fieldOffset("C_AttributeContainer", "m_Item").value_or(0)}
     {
