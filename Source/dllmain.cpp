@@ -32,9 +32,10 @@ DWORD WINAPI initializeGlobalContextThread(void*) noexcept
     for (unsigned int attempt = 0; attempt < maxAttempts; ++attempt) {
         GlobalContext::initializeInstance();
         if (GlobalContext::isInitialized()) {
-            // Pattern scanning touches only loaded module code sections; do it
-            // here, not in the first SDL_PeepEvents callback on the game thread.
-            GlobalContext::instance().preparePatternSearchResults();
+            // Diagnostic isolation: stop after PartialGlobalContext construction.
+            // Do not scan module signatures, publish the complete context, or
+            // install the SDL event hook in this build. This separates loader /
+            // module-discovery startup from every later initialization stage.
             return 0;
         }
         Sleep(100);
