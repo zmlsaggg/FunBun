@@ -73,34 +73,70 @@ private:
 
 class EntityClassifier {
 public:
-    void init(auto& hookContext) noexcept
+    [[nodiscard]] bool isInitialized() const noexcept
     {
-        cs2::kEntityClassNames.forEach([i = 0u, &hookContext, this](const auto typeName) mutable {
-            const auto entityClass = hookContext.template make<EntitySystem>().findEntityClass(typeName);
-            auto j = i;
-            while (j > 0 && std::less{}(entityClass, entityClasses[j - 1])) {
-                entityClasses[j] = entityClasses[j - 1];
-                entityClassIndexToTypeIndex[j] = entityClassIndexToTypeIndex[j - 1];
-                --j;
+        return initialized;
+    }
+
+    [[nodiscard]] bool init(auto& hookContext) noexcept
+    {
+        if (initialized)
+            return true;
+
+        auto entitySystem = hookContext.template make<EntitySystem>();
+        if (!entitySystem.hasEntityClasses())
+            return false;
+
+        constexpr auto kClassCount = std::tuple_size_v<cs2::EntityClasses>;
+        std::array<const cs2::CEntityClass*, kClassCount> resolvedClasses{};
+        std::array<EntityTypeInfo::Index, kClassCount> sortedClassIndexToTypeIndex{};
+        std::array<EntityTypeInfo::Index, kClassCount> typeIndexToSortedClassIndex{};
+
+        bool allClassesResolved = true;
+        cs2::kEntityClassNames.forEach([&](const auto typeName, auto typeIndex) {
+            const auto entityClass = entitySystem.findEntityClass(typeName);
+            if (!entityClass) {
+                allClassesResolved = false;
+                return;
             }
-            entityClasses[j] = entityClass;
-            entityClassIndexToTypeIndex[j] = static_cast<EntityTypeInfo::Index>(i);
-            ++i;
+
+            auto insertAt = static_cast<std::size_t>(typeIndex);
+            while (insertAt > 0 && std::less{}(entityClass, resolvedClasses[insertAt - 1])) {
+                resolvedClasses[insertAt] = resolvedClasses[insertAt - 1];
+                sortedClassIndexToTypeIndex[insertAt] = sortedClassIndexToTypeIndex[insertAt - 1];
+                --insertAt;
+            }
+            resolvedClasses[insertAt] = entityClass;
+            sortedClassIndexToTypeIndex[insertAt] = static_cast<EntityTypeInfo::Index>(typeIndex);
         });
 
-        for (std::size_t i = 0; i < std::tuple_size_v<cs2::EntityClasses>; ++i)
-            entityTypeIndexToClassIndex[entityClassIndexToTypeIndex[i]] = static_cast<EntityTypeInfo::Index>(i);
+        if (!allClassesResolved)
+            return false;
+
+        for (std::size_t sortedIndex = 0; sortedIndex < kClassCount; ++sortedIndex)
+            typeIndexToSortedClassIndex[sortedClassIndexToTypeIndex[sortedIndex]] = static_cast<EntityTypeInfo::Index>(sortedIndex);
+
+        entityClasses = resolvedClasses;
+        entityClassIndexToTypeIndex = sortedClassIndexToTypeIndex;
+        entityTypeIndexToClassIndex = typeIndexToSortedClassIndex;
+        initialized = true;
+        return true;
     }
 
     template <typename EntityType>
     [[nodiscard]] bool entityIs(const cs2::CEntityClass* entityClass) const noexcept
     {
-        return entityClass != nullptr && entityClass == entityClasses[entityTypeIndexToClassIndex[utils::typeIndex<EntityType, cs2::EntityClasses>()]];
+        if (!initialized || !entityClass)
+            return false;
+
+        constexpr auto typeIndex = utils::typeIndex<EntityType, cs2::EntityClasses>();
+        return typeIndex < entityTypeIndexToClassIndex.size()
+            && entityClass == entityClasses[entityTypeIndexToClassIndex[typeIndex]];
     }
 
     [[nodiscard]] EntityTypeInfo classifyEntity(const cs2::CEntityClass* entityClass) const noexcept
     {
-        if (entityClass == nullptr)
+        if (!initialized || !entityClass)
             return {};
 
         const auto it = std::ranges::lower_bound(entityClasses, entityClass);
@@ -110,7 +146,8 @@ public:
     }
 
 private:
-    std::array<const cs2::CEntityClass*, std::tuple_size_v<cs2::EntityClasses>> entityClasses;
-    std::array<EntityTypeInfo::Index, std::tuple_size_v<cs2::EntityClasses>> entityTypeIndexToClassIndex;
-    std::array<EntityTypeInfo::Index, std::tuple_size_v<cs2::EntityClasses>> entityClassIndexToTypeIndex;
+    std::array<const cs2::CEntityClass*, std::tuple_size_v<cs2::EntityClasses>> entityClasses{};
+    std::array<EntityTypeInfo::Index, std::tuple_size_v<cs2::EntityClasses>> entityTypeIndexToClassIndex{};
+    std::array<EntityTypeInfo::Index, std::tuple_size_v<cs2::EntityClasses>> entityClassIndexToTypeIndex{};
+    bool initialized{false};
 };
