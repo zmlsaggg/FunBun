@@ -49,17 +49,23 @@ static unsigned int panoramaGuiRetryCounter = 63;
 
 int SDLHook_PeepEvents(void* events, int numevents, int action, unsigned minType, unsigned maxType) noexcept
 {
-    // Diagnostic stage 4: promote the fully scanned partial context on the
-    // game thread, but do not initialize config, EntityClassifier, gameplay
-    // hooks, or Panorama. This isolates FullGlobalContext construction.
+    // Promote only after the worker has published the completed pattern scan.
+    // The first successful promotion is followed by one-time core/config
+    // initialization; game hooks and EntityClassifier remain isolated.
+    const auto wasComplete = HookContext<GlobalContext>::isGlobalContextComplete();
     if (!GlobalContext::initCompleteContextFromGameThreadIfReady()) {
         const auto original = GlobalContext::originalPeepEvents();
         return original ? original(events, numevents, action, minType, maxType) : 0;
     }
 
-    // Keep this callback as a transparent pass-through after promotion. The
-    // next stage will reintroduce GUI initialization separately.
-    const auto original = GlobalContext::originalPeepEvents();
+    HookContext<GlobalContext> hookContext;
+    if (!wasComplete) {
+        finishInit(hookContext);
+    } else if (!hookContext.template make<PanoramaGUI>().isInitialized()) {
+        tryInitializePanoramaGUI(hookContext);
+    }
+
+    const auto original = hookContext.hooks().peepEventsHook.original;
     if (!original)
         return 0;
 
