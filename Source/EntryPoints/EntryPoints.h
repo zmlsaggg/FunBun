@@ -56,14 +56,9 @@ int SDLHook_PeepEvents(void* events, int numevents, int action, unsigned minType
         return original ? original(events, numevents, action, minType, maxType) : 0;
     }
 
-    HookContext<GlobalContext> hookContext;
-
-    if (initInProgress)
-        finishInit(hookContext);
-    else if (!hookContext.template make<PanoramaGUI>().isInitialized())
-        tryInitializePanoramaGUI(hookContext);
-
-    const auto original = hookContext.hooks().peepEventsHook.original;
+    // FullGlobalContext promotion is intentionally disabled in this test,
+    // so the callback must remain a transparent pass-through.
+    const auto original = GlobalContext::originalPeepEvents();
     if (!original)
         return 0;
 
