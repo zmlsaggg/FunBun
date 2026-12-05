@@ -76,15 +76,26 @@ public:
         }
     }
 
+    [[nodiscard]] bool hasEntityClasses() const noexcept
+    {
+        const auto entityClasses = getEntityClasses();
+        return entityClasses && entityClasses->memory
+            && entityClasses->numElements > 0
+            && entityClasses->numElements <= entityClasses->allocationCount;
+    }
+
     [[nodiscard]] cs2::CEntityClass* findEntityClass(const char* className) const noexcept
     {
         const auto entityClasses = getEntityClasses();
-        if (!entityClasses)
+        if (!entityClasses || !entityClasses->memory || !className
+            || entityClasses->numElements <= 0
+            || entityClasses->numElements > entityClasses->allocationCount)
             return nullptr;
 
         for (int i = 0; i < entityClasses->numElements; ++i) {
-            if (std::strcmp(entityClasses->memory[i].key, className) == 0)
-                return entityClasses->memory[i].value;
+            const auto& node = entityClasses->memory[i];
+            if (node.key && std::strcmp(node.key, className) == 0)
+                return node.value;
         }
         return nullptr;
     }
