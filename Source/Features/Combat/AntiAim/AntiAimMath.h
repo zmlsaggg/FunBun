@@ -1,8 +1,14 @@
 #pragma once
 
+#include <cfloat>
 #include <cmath>
 
 namespace anti_aim {
+
+[[nodiscard]] inline bool isFinite(float value) noexcept
+{
+    return value == value && value <= FLT_MAX && value >= -FLT_MAX;
+}
 
 enum class PitchMode : int {
     Off = 0,
@@ -28,7 +34,7 @@ enum class ManualDirection : int {
 
 [[nodiscard]] inline float normalizeYaw(float yaw) noexcept
 {
-    if (!std::isfinite(yaw))
+    if (!isFinite(yaw))
         return 0.0f;
 
     while (yaw > 180.0f)
@@ -40,7 +46,7 @@ enum class ManualDirection : int {
 
 [[nodiscard]] inline float clampPitch(float pitch) noexcept
 {
-    if (!std::isfinite(pitch))
+    if (!isFinite(pitch))
         return 0.0f;
     if (pitch > 89.0f)
         return 89.0f;
@@ -82,7 +88,7 @@ enum class ManualDirection : int {
 {
     const auto deltaX = toX - fromX;
     const auto deltaY = toY - fromY;
-    if (!std::isfinite(deltaX) || !std::isfinite(deltaY)
+    if (!isFinite(deltaX) || !isFinite(deltaY)
         || (deltaX == 0.0f && deltaY == 0.0f))
         return 0.0f;
     constexpr float radiansToDegrees = 57.29577951308232f;
