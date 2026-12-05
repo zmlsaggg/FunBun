@@ -93,21 +93,23 @@ public:
         std::array<EntityTypeInfo::Index, kClassCount> typeIndexToSortedClassIndex{};
 
         bool allClassesResolved = true;
-        cs2::kEntityClassNames.forEach([&](const auto typeName, auto typeIndex) {
+        std::size_t typeIndex = 0;
+        cs2::kEntityClassNames.forEach([&](const auto typeName) {
+            const auto currentTypeIndex = typeIndex++;
             const auto entityClass = entitySystem.findEntityClass(typeName);
             if (!entityClass) {
                 allClassesResolved = false;
                 return;
             }
 
-            auto insertAt = static_cast<std::size_t>(typeIndex);
+            auto insertAt = currentTypeIndex;
             while (insertAt > 0 && std::less{}(entityClass, resolvedClasses[insertAt - 1])) {
                 resolvedClasses[insertAt] = resolvedClasses[insertAt - 1];
                 sortedClassIndexToTypeIndex[insertAt] = sortedClassIndexToTypeIndex[insertAt - 1];
                 --insertAt;
             }
             resolvedClasses[insertAt] = entityClass;
-            sortedClassIndexToTypeIndex[insertAt] = static_cast<EntityTypeInfo::Index>(typeIndex);
+            sortedClassIndexToTypeIndex[insertAt] = static_cast<EntityTypeInfo::Index>(currentTypeIndex);
         });
 
         if (!allClassesResolved)
