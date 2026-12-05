@@ -2,6 +2,7 @@
 
 #include <Features/Combat/Fly/FlyConfigVariables.h>
 #include <Features/Combat/Spinbot/SpinbotConfigVariables.h>
+#include <Features/Combat/AntiAim/AntiAimConfigVariables.h>
 #include <Features/Combat/Triggerbot/TriggerbotConfigVariables.h>
 #include <Features/Combat/SniperRifles/NoScopeInaccuracyVis/NoScopeInaccuracyVisConfigVariables.h>
 #include <Features/Hud/BombPlantAlert/BombPlantAlertConfigVariables.h>
@@ -110,6 +111,12 @@ using ConfigVariableTypes = TypeList<
     spinbot_vars::Mode,
     spinbot_vars::Speed,
     spinbot_vars::PitchMode,
+    anti_aim_vars::Enabled,
+    anti_aim_vars::Pitch,
+    anti_aim_vars::Yaw,
+    anti_aim_vars::SpinRange,
+    anti_aim_vars::JitterRange,
+    anti_aim_vars::ManualDirection,
     triggerbot_vars::Enabled,
     triggerbot_vars::DelayTicks,
     triggerbot_vars::AimTimeMs,
