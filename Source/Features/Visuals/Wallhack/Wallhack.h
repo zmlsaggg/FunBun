@@ -507,6 +507,10 @@ private:
         const auto safeDistance = isFinite(distance) ? distance : 0.0f;
         const auto size = safeDistance > 0.0f ? std::clamp(2600.0f / safeDistance, 2.0f, 6.0f) : 4.0f;
         const auto ndc = clip.toNormalizedDeviceCoordinates();
+        if (!isFinite(ndc.getX().m_flValue) || !isFinite(ndc.getY().m_flValue)) {
+            hideJointPanel(player, joint);
+            return;
+        }
         panel.setVisible(true);
         panel.setWidth(cs2::CUILength{size, cs2::CUILength::k_EUILengthLength});
         panel.setHeight(cs2::CUILength{size, cs2::CUILength::k_EUILengthLength});
