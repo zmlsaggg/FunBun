@@ -4,6 +4,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <cfloat>
 #include <optional>
 
 #include <CS2/Classes/Vector.h>
@@ -95,6 +96,21 @@ public:
     }
 
 private:
+    [[nodiscard]] static bool isFinite(float value) noexcept
+    {
+        return value == value && value <= FLT_MAX && value >= -FLT_MAX;
+    }
+
+    [[nodiscard]] static bool isFiniteVector(const cs2::Vector& value) noexcept
+    {
+        return isFinite(value.x) && isFinite(value.y) && isFinite(value.z);
+    }
+
+    [[nodiscard]] static bool isFiniteClip(const ClipSpaceCoordinates& value) noexcept
+    {
+        return isFinite(value.x) && isFinite(value.y) && isFinite(value.z) && isFinite(value.w);
+    }
+
     [[nodiscard]] bool enabled() const noexcept { return GET_CONFIG_VAR(wallhack_vars::Enabled); }
     [[nodiscard]] bool showEnemies() const noexcept { return GET_CONFIG_VAR(wallhack_vars::ShowEnemies); }
     [[nodiscard]] bool showTeammates() const noexcept { return GET_CONFIG_VAR(wallhack_vars::ShowTeammates); }
@@ -149,12 +165,12 @@ private:
     static void accumulateProjectedPoint(const ClipSpaceCoordinates& point, float nearW,
         float& minX, float& minY, float& maxX, float& maxY, bool& hasProjectedPoint) noexcept
     {
-        if (!(point.w > nearW))
+        if (!isFiniteClip(point) || !(point.w > nearW))
             return;
         const auto ndc = point.toNormalizedDeviceCoordinates();
         const auto x = ndc.getX().m_flValue;
         const auto y = ndc.getY().m_flValue;
-        if (!(x == x && y == y))
+        if (!isFinite(x) || !isFinite(y))
             return;
         hasProjectedPoint = true;
         minX = x < minX ? x : minX;
@@ -181,6 +197,8 @@ private:
 
         for (std::size_t i = 0; i < corners.size(); ++i) {
             clipCorners[i] = converter.toClipSpace(corners[i]);
+            if (!isFiniteClip(clipCorners[i]))
+                return {};
             accumulateProjectedPoint(clipCorners[i], nearW, minX, minY, maxX, maxY, hasProjectedPoint);
         }
 
@@ -194,10 +212,12 @@ private:
                 continue;
 
             const auto denominator = second.w - first.w;
-            if (denominator == 0.0f)
+            if (!isFinite(denominator) || denominator == 0.0f)
                 continue;
             constexpr float clippedW = nearW + 0.00001f;
             const auto t = (clippedW - first.w) / denominator;
+            if (!isFinite(t) || t < 0.0f || t > 1.0f)
+                continue;
             const ClipSpaceCoordinates intersection{
                 .x = first.x + (second.x - first.x) * t,
                 .y = first.y + (second.y - first.y) * t,
@@ -216,7 +236,8 @@ private:
         maxY = std::clamp(maxY, 0.0f, 100.0f);
         const auto width = maxX - minX;
         const auto height = maxY - minY;
-        if (width < 0.1f || height < 0.1f || width > 100.0f || height > 100.0f)
+        if (!isFinite(minX) || !isFinite(minY) || !isFinite(width) || !isFinite(height)
+            || width < 0.1f || height < 0.1f || width > 100.0f || height > 100.0f)
             return {};
         return ProjectedBox{minX, minY, width, height};
     }
@@ -240,11 +261,19 @@ private:
         // Collision bounds are local to the entity. Apply the live absolute yaw
         // before projection; adding mins/maxs directly to absOrigin produces a
         // box that slides sideways whenever the player turns.
+        if (!isFiniteVector(origin) || !isFiniteVector(*angles)) {
+            hideBox(player);
+            return;
+        }
         const auto yawRadians = angles->y * 0.01745329251994329577f;
         // This DLL intentionally links without the CRT math library. Use
         // the same bounded polynomial approximation as Fly instead of sin/cos.
         const auto sinYaw = fastSin(yawRadians);
         const auto cosYaw = fastCos(yawRadians);
+        if (!isFinite(sinYaw) || !isFinite(cosYaw)) {
+            hideBox(player);
+            return;
+        }
         const auto worldCorner = [&](float x, float y, float z) noexcept {
             return origin + cs2::Vector{
                 x * cosYaw - y * sinYaw,
@@ -345,16 +374,23 @@ private:
 
     [[nodiscard]] static float approximateSqrt(float value) noexcept
     {
-        if (value <= 0.0f)
+        if (!isFinite(value) || value <= 0.0f)
             return 0.0f;
         auto estimate = value > 1.0f ? value / 100.0f + 1.0f : 1.0f;
-        for (int iteration = 0; iteration < 7; ++iteration)
+        for (int iteration = 0; iteration < 7; ++iteration) {
             estimate = 0.5f * (estimate + value / estimate);
+            if (!isFinite(estimate))
+                return 0.0f;
+        }
         return estimate;
     }
 
     [[nodiscard]] static bool clipLineToViewport(float& x0, float& y0, float& x1, float& y1) noexcept
     {
+        if (!isFinite(x0) || !isFinite(y0) || !isFinite(x1) || !isFinite(y1)
+            || x0 < -10000.0f || x0 > 10000.0f || y0 < -10000.0f || y0 > 10000.0f
+            || x1 < -10000.0f || x1 > 10000.0f || y1 < -10000.0f || y1 > 10000.0f)
+            return false;
         const auto dx = x1 - x0;
         const auto dy = y1 - y0;
         float first = 0.0f;
@@ -387,7 +423,7 @@ private:
         y0 = startY + first * dy;
         x1 = startX + last * dx;
         y1 = startY + last * dy;
-        return true;
+        return isFinite(x0) && isFinite(y0) && isFinite(x1) && isFinite(y1);
     }
 
     void drawBoneSegment(const cs2::Vector& start, const cs2::Vector& end, auto& player,
@@ -395,7 +431,9 @@ private:
     {
         const auto startClip = converter.toClipSpace(start);
         const auto endClip = converter.toClipSpace(end);
-        if (!startClip.onScreen() || !endClip.onScreen() || !(aspectRatio > 0.1f)) {
+        if (!isFiniteClip(startClip) || !isFiniteClip(endClip)
+            || !(startClip.w > 0.001f) || !(endClip.w > 0.001f)
+            || !isFinite(aspectRatio) || !(aspectRatio > 0.1f) || aspectRatio > 10.0f) {
             hideLinePanel(player, segment);
             return;
         }
@@ -414,13 +452,17 @@ private:
         const auto dx = x1 - x0;
         const auto dy = (y1 - y0) / aspectRatio;
         const auto length = approximateSqrt(dx * dx + dy * dy);
-        if (length < 0.1f || length > 150.0f) {
+        if (!isFinite(length) || length < 0.1f || length > 150.0f) {
             hideLinePanel(player, segment);
             return;
         }
 
         const auto cosine = dx / length;
         const auto sine = dy / length;
+        if (!isFinite(cosine) || !isFinite(sine)) {
+            hideLinePanel(player, segment);
+            return;
+        }
         auto transform = cs2::VMatrix::identity();
         transform.m[0][0] = cosine;
         transform.m[0][1] = -sine;
@@ -430,6 +472,10 @@ private:
         constexpr float thicknessPercent = 0.16f;
         const auto middleX = (x0 + x1) * 0.5f;
         const auto middleY = (y0 + y1) * 0.5f;
+        if (!isFinite(middleX) || !isFinite(middleY)) {
+            hideLinePanel(player, segment);
+            return;
+        }
         auto&& panel = linePanel(player, segment);
         if (!panel)
             return;
@@ -449,7 +495,7 @@ private:
         auto& player, std::size_t joint, auto&& converter) const noexcept
     {
         const auto clip = converter.toClipSpace(position);
-        if (!clip.onScreen()) {
+        if (!isFiniteClip(clip) || !(clip.w > 0.001f)) {
             hideJointPanel(player, joint);
             return;
         }
@@ -458,7 +504,8 @@ private:
         if (!panel)
             return;
 
-        const auto size = distance > 0.0f ? std::clamp(2600.0f / distance, 2.0f, 6.0f) : 4.0f;
+        const auto safeDistance = isFinite(distance) ? distance : 0.0f;
+        const auto size = safeDistance > 0.0f ? std::clamp(2600.0f / safeDistance, 2.0f, 6.0f) : 4.0f;
         const auto ndc = clip.toNormalizedDeviceCoordinates();
         panel.setVisible(true);
         panel.setWidth(cs2::CUILength{size, cs2::CUILength::k_EUILengthLength});
