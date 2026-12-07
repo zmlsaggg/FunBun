@@ -191,6 +191,15 @@ private:
             && (reinterpret_cast<std::uintptr_t>(pointer) % alignof(void*)) == 0;
     }
 
+    // Keep the original protobuf-object sanity check. The range-aware
+    // readPointer below now validates the complete pointer field before
+    // dereferencing it, while this additionally rejects null/low vtable values.
+    [[nodiscard]] static bool hasPlausibleVtable(const void* object) noexcept
+    {
+        void* vtable{};
+        return readPointer(object, 0, vtable) && isPlausibleAddress(vtable);
+    }
+
     [[nodiscard]] static bool isReadableRange(std::uintptr_t address, std::size_t size) noexcept
     {
 #if IS_WIN64()
