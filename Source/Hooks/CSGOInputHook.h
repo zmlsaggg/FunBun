@@ -534,6 +534,7 @@ private:
 
     inline static CSGOInputHook* activeInstance{nullptr};
     inline static bool jitterPositive{false};
+    inline static bool spinbotJitterPositive{false};
     cs2::CCSGOInput** inputPointer{};
     cs2::CCSGOInput::CreateMove* expectedCreateMove{};
     CreateMoveUserCmd* expectedCreateMoveUserCmd{};
