@@ -14,7 +14,7 @@ inline constexpr std::size_t kMaxPlayerSlots = 64;
 [[nodiscard]] constexpr std::size_t playerSlotFromEntityIndex(std::int32_t entityIndex) noexcept
 {
     if (entityIndex <= 0 || entityIndex > static_cast<std::int32_t>(kMaxPlayerSlots))
-        return std::numeric_limits<std::size_t>::max();
+        return (std::numeric_limits<std::size_t>::max)();
 
     return static_cast<std::size_t>(entityIndex - 1);
 }
