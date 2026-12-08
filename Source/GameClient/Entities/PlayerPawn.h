@@ -182,8 +182,17 @@ public:
         const auto offset = hookContext.schemaSystem().fieldOffset("C_CSPlayerPawn", "m_iIDEntIndex");
         if (!offset || *offset > 0x100000)
             return std::nullopt;
+        const auto pawnAddress = reinterpret_cast<std::uintptr_t>(playerPawn);
+        const auto fieldOffset = static_cast<std::uintptr_t>(*offset);
+        if (pawnAddress < 0x10000 || fieldOffset > UINTPTR_MAX - pawnAddress)
+            return std::nullopt;
+
+        const auto fieldAddress = pawnAddress + fieldOffset;
+        if (!isReadableRange(fieldAddress, sizeof(std::int32_t)))
+            return std::nullopt;
+
         std::int32_t entityIndex{};
-        std::memcpy(&entityIndex, reinterpret_cast<const std::byte*>(playerPawn) + *offset, sizeof(entityIndex));
+        std::memcpy(&entityIndex, reinterpret_cast<const void*>(fieldAddress), sizeof(entityIndex));
         if (entityIndex < 0 || entityIndex > 0x7FFF)
             return std::nullopt;
         return entityIndex;
