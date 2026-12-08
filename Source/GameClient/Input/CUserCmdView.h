@@ -8,6 +8,8 @@
 #include <Platform/Macros/IsPlatform.h>
 #if IS_WIN64()
 #include <Platform/Windows/WindowsMemory.h>
+#else
+#include <Platform/Linux/LinuxMemory.h>
 #endif
 
 class CUserCmdView {
@@ -205,11 +207,7 @@ private:
 #if IS_WIN64()
         return WindowsMemory::isMemoryReadableRange(address, size);
 #else
-        // LinuxMemory has no range-query implementation yet. Fail closed
-        // rather than dereferencing an unverified command pointer.
-        (void)address;
-        (void)size;
-        return false;
+        return LinuxMemory::isMemoryReadableRange(address, size);
 #endif
     }
 
@@ -218,9 +216,7 @@ private:
 #if IS_WIN64()
         return WindowsMemory::isMemoryWritableRange(address, size);
 #else
-        (void)address;
-        (void)size;
-        return false;
+        return LinuxMemory::isMemoryWritableRange(address, size);
 #endif
     }
 
