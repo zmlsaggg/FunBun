@@ -51,3 +51,13 @@ TEST(AntiAimMath, NormalizeYawHandlesHugeFiniteAnglesInConstantTime)
     EXPECT_FLOAT_EQ(anti_aim::normalizeYaw(180.0f), 180.0f);
     EXPECT_FLOAT_EQ(anti_aim::normalizeYaw(-180.0f), -180.0f);
 }
+
+TEST(AntiAimMath, SpinbotModesActuallyChangeYaw)
+{
+    using anti_aim::SpinbotMode;
+    EXPECT_FLOAT_EQ(anti_aim::spinbotYaw(SpinbotMode::Spin, 10.0f, 7.0f, true), 17.0f);
+    EXPECT_FLOAT_EQ(anti_aim::spinbotYaw(SpinbotMode::Jitter, 10.0f, 7.0f, true), 17.0f);
+    EXPECT_FLOAT_EQ(anti_aim::spinbotYaw(SpinbotMode::Jitter, 10.0f, 7.0f, false), 3.0f);
+    EXPECT_FLOAT_EQ(anti_aim::spinbotYaw(SpinbotMode::Static, 10.0f, 7.0f, true), 180.0f);
+    EXPECT_FLOAT_EQ(anti_aim::spinbotYaw(SpinbotMode::Spin, 179.0f, 7.0f, true), -174.0f);
+}
