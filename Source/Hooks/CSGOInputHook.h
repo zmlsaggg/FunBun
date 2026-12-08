@@ -489,7 +489,8 @@ private:
         const auto result = instance->originalCreateMoveUserCmd(thisptr, slot, userCmd);
         if (instance->userCmdCallback)
             instance->userCmdCallback(thisptr, slot, userCmd);
-        if (slot == 0 && !instance->applyCommandAntiAim(userCmd))
+        if (slot == 0 && !instance->applyCommandAntiAim(userCmd)
+            && !instance->applyViewAngleAntiAim(thisptr, slot))
             instance->applySpinbot(thisptr, slot);
         return result;
     }
