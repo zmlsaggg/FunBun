@@ -1,9 +1,9 @@
 #pragma once
 
+#include <Windows.h>
+
 #include <cstddef>
 #include <cstdint>
-
-#include <Platform/Windows/Syscalls/WindowsSyscalls.h>
 
 struct WindowsMemory {
     [[nodiscard]] static bool isMemoryReadable(std::uintptr_t address) noexcept
@@ -31,18 +31,13 @@ private:
             return false;
 
         MEMORY_BASIC_INFORMATION mbi{};
-        const auto status = WindowsSyscalls::NtQueryVirtualMemory(
-            reinterpret_cast<HANDLE>(-1),
-            reinterpret_cast<void*>(address),
-            MEMORY_INFORMATION_CLASS::MemoryBasicInformation,
-            &mbi,
-            sizeof(mbi),
-            nullptr
-        );
+        if (VirtualQuery(reinterpret_cast<const void*>(address), &mbi, sizeof(mbi)) != sizeof(mbi))
+            return false;
 
         constexpr auto kUnreadableMask = PAGE_NOACCESS | PAGE_GUARD;
-        if (!NT_SUCCESS(status) || mbi.State != MEM_COMMIT
-            || !(mbi.Protect & allowedProtectionMask) || (mbi.Protect & kUnreadableMask))
+        const auto protection = mbi.Protect & 0xFF;
+        if (mbi.State != MEM_COMMIT || !(protection & allowedProtectionMask)
+            || (mbi.Protect & kUnreadableMask))
             return false;
 
         const auto regionStart = reinterpret_cast<std::uintptr_t>(mbi.BaseAddress);
