@@ -354,6 +354,32 @@ private:
         return true;
     }
 
+    [[nodiscard]] bool applyCommandSpinbot(void* userCmd) noexcept
+    {
+        if (!configVariables || !configVariables->getVariableValue<spinbot_vars::Enabled>())
+            return false;
+
+        CUserCmdView::ViewAngles angles{};
+        if (!CUserCmdView::getViewAngles(userCmd, angles))
+            return false;
+
+        constexpr float speeds[]{3.0f, 7.0f, 12.0f, 20.0f, 30.0f};
+        const auto speedIndex = std::clamp(
+            configVariables->getVariableValue<spinbot_vars::Speed>(), 0, 4);
+        const auto mode = static_cast<anti_aim::SpinbotMode>(std::clamp(
+            configVariables->getVariableValue<spinbot_vars::Mode>(), 0, 2));
+
+        spinbotJitterPositive = !spinbotJitterPositive;
+        angles.yaw = anti_aim::spinbotYaw(mode, angles.yaw, speeds[speedIndex],
+            spinbotJitterPositive);
+
+        const auto pitchMode = static_cast<anti_aim::PitchMode>(std::clamp(
+            configVariables->getVariableValue<spinbot_vars::PitchMode>(), 0, 3));
+        angles.pitch = anti_aim::pitchForMode(pitchMode, angles.pitch);
+        angles.roll = 0.0f;
+        return CUserCmdView::setViewAngles(userCmd, angles);
+    }
+
     void applySpinbot(cs2::CCSGOInput* input, int slot) noexcept
     {
         if (!configVariables || !setViewAngles || !getViewAngles
@@ -489,9 +515,20 @@ private:
         const auto result = instance->originalCreateMoveUserCmd(thisptr, slot, userCmd);
         if (instance->userCmdCallback)
             instance->userCmdCallback(thisptr, slot, userCmd);
-        if (slot == 0 && !instance->applyCommandAntiAim(userCmd)
-            && !instance->applyViewAngleAntiAim(thisptr, slot))
-            instance->applySpinbot(thisptr, slot);
+        if (slot == 0) {
+            const auto antiAimEnabled = instance->configVariables
+                && instance->configVariables->getVariableValue<anti_aim_vars::Enabled>();
+            if (antiAimEnabled) {
+                if (!instance->applyCommandAntiAim(userCmd)
+                    && !instance->applyViewAngleAntiAim(thisptr, slot))
+                    instance->applySpinbot(thisptr, slot);
+            } else if (!instance->applyCommandSpinbot(userCmd)) {
+                // Older builds without a compatible command layout retain the
+                // view-angle fallback. The command path is preferred because it
+                // updates the current command and its input-history angles.
+                instance->applySpinbot(thisptr, slot);
+            }
+        }
         return result;
     }
 
