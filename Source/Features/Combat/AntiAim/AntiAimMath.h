@@ -25,6 +25,12 @@ enum class YawMode : int {
     AtTargets = 4
 };
 
+enum class SpinbotMode : int {
+    Spin = 0,
+    Jitter = 1,
+    Static = 2
+};
+
 enum class ManualDirection : int {
     None = 0,
     Left = 1,
@@ -57,6 +63,23 @@ enum class ManualDirection : int {
         magnitude -= 360.0f;
 
     return negative ? -magnitude : magnitude;
+}
+
+[[nodiscard]] inline float spinbotYaw(SpinbotMode mode, float currentYaw,
+    float speed, bool jitterPositive) noexcept
+{
+    if (!isFinite(currentYaw) || !isFinite(speed))
+        return 0.0f;
+
+    switch (mode) {
+    case SpinbotMode::Jitter:
+        return normalizeYaw(currentYaw + (jitterPositive ? speed : -speed));
+    case SpinbotMode::Static:
+        return 180.0f;
+    case SpinbotMode::Spin:
+    default:
+        return normalizeYaw(currentYaw + speed);
+    }
 }
 
 [[nodiscard]] inline float clampPitch(float pitch) noexcept
