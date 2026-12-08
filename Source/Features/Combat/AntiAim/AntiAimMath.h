@@ -37,11 +37,26 @@ enum class ManualDirection : int {
     if (!isFinite(yaw))
         return 0.0f;
 
-    // Constant-time wrapping is important here: a finite but corrupted
-    // angle can be many orders of magnitude outside the normal range. The
-    // previous subtract-in-a-loop implementation could effectively hang the
-    // game thread when handed such a value.
-    return std::remainder(yaw, 360.0f);
+    // Reduce by descending powers-of-two multiples of 360. This is bounded
+    // by the exponent range of float and avoids remainderf, which is not
+    // consistently linked by the project's Windows Release configurations.
+    const auto negative = yaw < 0.0f;
+    auto magnitude = negative ? -yaw : yaw;
+    auto divisor = 360.0f;
+
+    while (divisor <= magnitude * 0.5f)
+        divisor *= 2.0f;
+
+    while (divisor >= 360.0f) {
+        if (magnitude >= divisor)
+            magnitude -= divisor;
+        divisor *= 0.5f;
+    }
+
+    if (magnitude > 180.0f)
+        magnitude -= 360.0f;
+
+    return negative ? -magnitude : magnitude;
 }
 
 [[nodiscard]] inline float clampPitch(float pitch) noexcept

@@ -18,6 +18,7 @@
 
 #include "WallhackConfigVariables.h"
 #include "WallhackState.h"
+#include "WallhackPlayerSlot.h"
 
 template <typename HookContext>
 class Wallhack {
@@ -615,7 +616,7 @@ private:
         const auto entityIndex = playerPawn.baseEntity().handle().index();
         if (!entityIndex.isValid())
             return WallhackState::kMaxPlayers;
-        return static_cast<std::size_t>(entityIndex.value) % WallhackState::kMaxPlayers;
+        return wallhack::playerSlotFromEntityIndex(entityIndex.value);
     }
 
     [[nodiscard]] auto& state() const noexcept
