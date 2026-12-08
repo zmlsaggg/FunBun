@@ -290,6 +290,70 @@ private:
         return yaw;
     }
 
+    [[nodiscard]] bool applyViewAngleAntiAim(cs2::CCSGOInput* input, int slot) noexcept
+    {
+        if (!configVariables || !setViewAngles || !getViewAngles
+            || !configVariables->getVariableValue<anti_aim_vars::Enabled>())
+            return false;
+
+        auto* angles = getViewAngles(input, slot);
+        if (!angles)
+            return false;
+
+        const auto pitchMode = static_cast<anti_aim::PitchMode>(
+            std::clamp(configVariables->getVariableValue<anti_aim_vars::Pitch>(), 0, 3));
+        const auto yawMode = static_cast<anti_aim::YawMode>(
+            std::clamp(configVariables->getVariableValue<anti_aim_vars::Yaw>(), 0, 4));
+        const auto manualDirection = static_cast<anti_aim::ManualDirection>(
+            std::clamp(configVariables->getVariableValue<anti_aim_vars::ManualDirection>(), 0, 3));
+
+        const auto currentPitch = angles[0];
+        const auto currentYaw = angles[1];
+        const auto currentRoll = angles[2];
+        if (!(currentPitch >= -90.0f && currentPitch <= 90.0f)
+            || !(currentYaw >= -360.0f && currentYaw <= 360.0f)
+            || !(currentRoll >= -50.0f && currentRoll <= 50.0f))
+            return false;
+
+        constexpr float spinSpeeds[]{3.0f, 7.0f, 12.0f, 20.0f, 30.0f};
+        const auto speedIndex = std::clamp(
+            configVariables->getVariableValue<anti_aim_vars::SpinRange>(), 0, 4);
+        const auto spinOffset = spinSpeeds[speedIndex];
+
+        jitterPositive = !jitterPositive;
+        const auto jitterRange = static_cast<float>(std::clamp(
+            configVariables->getVariableValue<anti_aim_vars::JitterRange>(), 0, 180));
+        const auto jitterOffset = jitterPositive ? jitterRange : -jitterRange;
+
+        const auto nextPitch = anti_aim::pitchForMode(pitchMode, currentPitch);
+        // This fallback runs only when the command detour is unavailable.
+        // AtTargets has no validated target snapshot in this hook, so use the
+        // safe backward baseline rather than pretending a target was resolved.
+        const auto effectiveYawMode = yawMode == anti_aim::YawMode::AtTargets
+            ? anti_aim::YawMode::Backward : yawMode;
+        auto nextYaw = anti_aim::yawForMode(
+            effectiveYawMode, currentYaw, currentYaw, spinOffset, jitterOffset);
+
+        switch (manualDirection) {
+        case anti_aim::ManualDirection::Left:
+            nextYaw = anti_aim::normalizeYaw(currentYaw - 90.0f);
+            break;
+        case anti_aim::ManualDirection::Right:
+            nextYaw = anti_aim::normalizeYaw(currentYaw + 90.0f);
+            break;
+        case anti_aim::ManualDirection::Back:
+            nextYaw = anti_aim::normalizeYaw(currentYaw + 180.0f);
+            break;
+        case anti_aim::ManualDirection::None:
+        default:
+            break;
+        }
+
+        float nextAngles[3]{nextPitch, nextYaw, 0.0f};
+        setViewAngles(input, slot, nextAngles);
+        return true;
+    }
+
     void applySpinbot(cs2::CCSGOInput* input, int slot) noexcept
     {
         if (!configVariables || !setViewAngles || !getViewAngles
@@ -344,7 +408,8 @@ private:
         instance->originalCreateMove(thisptr, slot, commandType);
         if (instance->createMoveCallback)
             instance->createMoveCallback(thisptr, slot, commandType);
-        if (!instance->originalCreateMoveUserCmd)
+        if (!instance->originalCreateMoveUserCmd
+            && !instance->applyViewAngleAntiAim(thisptr, slot))
             instance->applySpinbot(thisptr, slot);
     }
 
