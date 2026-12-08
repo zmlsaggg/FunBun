@@ -1,9 +1,9 @@
 #pragma once
 
+#include <Windows.h>
+
 #include <cstddef>
 #include <cstdint>
-
-#include <Platform/Windows/Syscalls/WindowsSyscalls.h>
 
 struct WindowsMemory {
     [[nodiscard]] static bool isMemoryReadable(std::uintptr_t address) noexcept
@@ -13,24 +13,31 @@ struct WindowsMemory {
 
     [[nodiscard]] static bool isMemoryReadableRange(std::uintptr_t address, std::size_t size) noexcept
     {
-        if (size == 0 || size > UINTPTR_MAX - address)
+        return isMemoryRangeWithProtection(address, size,
+            PAGE_READONLY | PAGE_READWRITE | PAGE_WRITECOPY | PAGE_EXECUTE_READ | PAGE_EXECUTE_READWRITE | PAGE_EXECUTE_WRITECOPY);
+    }
+
+    [[nodiscard]] static bool isMemoryWritableRange(std::uintptr_t address, std::size_t size) noexcept
+    {
+        return isMemoryRangeWithProtection(address, size,
+            PAGE_READWRITE | PAGE_WRITECOPY | PAGE_EXECUTE_READWRITE | PAGE_EXECUTE_WRITECOPY);
+    }
+
+private:
+    [[nodiscard]] static bool isMemoryRangeWithProtection(std::uintptr_t address, std::size_t size,
+        DWORD allowedProtectionMask) noexcept
+    {
+        if (size == 0 || address < 0x10000 || size > UINTPTR_MAX - address)
             return false;
 
-        MEMORY_BASIC_INFORMATION mbi;
-        const auto status = WindowsSyscalls::NtQueryVirtualMemory(
-            reinterpret_cast<HANDLE>(-1),
-            reinterpret_cast<void*>(address),
-            MEMORY_INFORMATION_CLASS::MemoryBasicInformation,
-            &mbi,
-            sizeof(mbi),
-            nullptr
-        );
+        MEMORY_BASIC_INFORMATION mbi{};
+        if (VirtualQuery(reinterpret_cast<const void*>(address), &mbi, sizeof(mbi)) != sizeof(mbi))
+            return false;
 
-        constexpr auto kReadableMask = PAGE_READONLY | PAGE_READWRITE | PAGE_WRITECOPY | PAGE_EXECUTE_READ | PAGE_EXECUTE_READWRITE | PAGE_EXECUTE_WRITECOPY;
         constexpr auto kUnreadableMask = PAGE_NOACCESS | PAGE_GUARD;
-
-        if (!NT_SUCCESS(status) || mbi.State != MEM_COMMIT
-            || !(mbi.Protect & kReadableMask) || (mbi.Protect & kUnreadableMask))
+        const auto protection = mbi.Protect & 0xFF;
+        if (mbi.State != MEM_COMMIT || !(protection & allowedProtectionMask)
+            || (mbi.Protect & kUnreadableMask))
             return false;
 
         const auto regionStart = reinterpret_cast<std::uintptr_t>(mbi.BaseAddress);

@@ -5,6 +5,13 @@
 #include <cstdint>
 #include <cstring>
 
+#include <Platform/Macros/IsPlatform.h>
+#if IS_WIN64()
+#include <Platform/Windows/WindowsMemory.h>
+#else
+#include <Platform/Linux/LinuxMemory.h>
+#endif
+
 class CUserCmdView {
 public:
     struct ViewAngles {
@@ -186,27 +193,56 @@ private:
             && (reinterpret_cast<std::uintptr_t>(pointer) % alignof(void*)) == 0;
     }
 
+    // Keep the original protobuf-object sanity check. The range-aware
+    // readPointer below now validates the complete pointer field before
+    // dereferencing it, while this additionally rejects null/low vtable values.
     [[nodiscard]] static bool hasPlausibleVtable(const void* object) noexcept
     {
         void* vtable{};
         return readPointer(object, 0, vtable) && isPlausibleAddress(vtable);
     }
 
+    [[nodiscard]] static bool isReadableRange(std::uintptr_t address, std::size_t size) noexcept
+    {
+#if IS_WIN64()
+        return WindowsMemory::isMemoryReadableRange(address, size);
+#else
+        return LinuxMemory::isMemoryReadableRange(address, size);
+#endif
+    }
+
+    [[nodiscard]] static bool isWritableRange(std::uintptr_t address, std::size_t size) noexcept
+    {
+#if IS_WIN64()
+        return WindowsMemory::isMemoryWritableRange(address, size);
+#else
+        return LinuxMemory::isMemoryWritableRange(address, size);
+#endif
+    }
+
     template <typename T>
     [[nodiscard]] static bool readAt(const void* object, std::size_t offset, T& value) noexcept
     {
-        if (!isPlausibleAddress(object))
+        const auto base = reinterpret_cast<std::uintptr_t>(object);
+        if (!isPlausibleAddress(object) || offset > UINTPTR_MAX - base)
             return false;
-        std::memcpy(&value, static_cast<const std::byte*>(object) + offset, sizeof(T));
+        const auto address = base + offset;
+        if (!isReadableRange(address, sizeof(T)))
+            return false;
+        std::memcpy(&value, reinterpret_cast<const void*>(address), sizeof(T));
         return true;
     }
 
     template <typename T>
     [[nodiscard]] static bool writeAt(void* object, std::size_t offset, const T& value) noexcept
     {
-        if (!isPlausibleAddress(object))
+        const auto base = reinterpret_cast<std::uintptr_t>(object);
+        if (!isPlausibleAddress(object) || offset > UINTPTR_MAX - base)
             return false;
-        std::memcpy(static_cast<std::byte*>(object) + offset, &value, sizeof(T));
+        const auto address = base + offset;
+        if (!isWritableRange(address, sizeof(T)))
+            return false;
+        std::memcpy(reinterpret_cast<void*>(address), &value, sizeof(T));
         return true;
     }
 
