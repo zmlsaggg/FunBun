@@ -37,3 +37,17 @@ TEST(AntiAimMath, TargetYawUsesWorldCoordinates)
     EXPECT_NEAR(anti_aim::yawToTarget(0.0f, 0.0f, -10.0f, 0.0f), 180.0f, 0.001f);
     EXPECT_FLOAT_EQ(anti_aim::yawToTarget(2.0f, 3.0f, 2.0f, 3.0f), 0.0f);
 }
+
+TEST(AntiAimMath, NormalizeYawHandlesHugeFiniteAnglesInConstantTime)
+{
+    const auto positive = anti_aim::normalizeYaw(1.0e30f);
+    const auto negative = anti_aim::normalizeYaw(-1.0e30f);
+    EXPECT_TRUE(anti_aim::isFinite(positive));
+    EXPECT_TRUE(anti_aim::isFinite(negative));
+    EXPECT_GE(positive, -180.0f);
+    EXPECT_LE(positive, 180.0f);
+    EXPECT_GE(negative, -180.0f);
+    EXPECT_LE(negative, 180.0f);
+    EXPECT_FLOAT_EQ(anti_aim::normalizeYaw(180.0f), 180.0f);
+    EXPECT_FLOAT_EQ(anti_aim::normalizeYaw(-180.0f), -180.0f);
+}
