@@ -164,7 +164,8 @@ private:
     static constexpr std::size_t kHistoryRepElementsOffset = 0x08;
     static constexpr std::size_t kMaxHistoryEntries = 128;
     static constexpr std::uint32_t kCsgoUserCmdBaseHasBit = 0x01;
-    static constexpr std::uint32_t kCsgoUserCmdAttack1HistoryIndexHasBit = 0x08;
+    // attack1_start_history_index is protobuf field 6 in the current CS2 schema.
+    static constexpr std::uint32_t kCsgoUserCmdAttack1HistoryIndexHasBit = 0x20;
     static constexpr std::uint32_t kBaseViewAnglesHasBit = 0x04;
     static constexpr std::uint32_t kBaseButtonsHasBit = 0x02;
     static constexpr std::uint32_t kBaseForwardMoveHasBit = 0x20;
