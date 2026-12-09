@@ -17,6 +17,7 @@
 #include <Vmt/VmtLengthCalculator.h>
 #include <Vmt/VmtSwapper.h>
 #include <Platform/Macros/IsPlatform.h>
+#include <Platform/PlatformMemory.h>
 #if IS_WIN64()
 #include <Platform/Windows/Syscalls/WindowsSyscalls.h>
 #include <Platform/DynamicLibrary.h>
@@ -31,7 +32,9 @@ class CSGOInputHook {
     public:
         [[nodiscard]] bool install(void* target, void* replacement) noexcept
         {
-            if (installed || !target || !replacement || !hasExpectedPrologue(target))
+            if (installed || !target || !replacement
+                || !PlatformMemory::isMemoryReadableRange(reinterpret_cast<std::uintptr_t>(target), kPatchSize)
+                || !hasExpectedPrologue(target))
                 return false;
 
             using NtAllocateVirtualMemory = NTSTATUS(NTAPI*)(HANDLE, PVOID*, ULONG_PTR, PSIZE_T, ULONG, ULONG);
