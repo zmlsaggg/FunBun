@@ -52,10 +52,15 @@ static unsigned int panoramaGuiRetryCounter = 63;
     const auto csgoInputHookInstalled = hookContext.hooks().csgoInputHook.install()
         && hookContext.hooks().csgoInputHook.isInstalled();
     const auto userCmdHookInstalled = hookContext.hooks().csgoInputHook.hasUserCmdHook();
-    if (!viewRenderHookInstalled || !csgoInputHookInstalled) {
+    if (!viewRenderHookInstalled && !csgoInputHookInstalled) {
         SimpleMessageBox{}.showWarning("FunBun - hook startup",
-            "A required game hook failed to install. Visual and/or command features may not run.\n\n"
-            "ViewRender hook: check failed\nCSGOInput hook: check failed");
+            "Both required game hooks failed to install. Visual and command features may not run.");
+    } else if (!viewRenderHookInstalled) {
+        SimpleMessageBox{}.showWarning("FunBun - hook startup",
+            "The ViewRender hook failed to install. Visual features may not run.");
+    } else if (!csgoInputHookInstalled) {
+        SimpleMessageBox{}.showWarning("FunBun - hook startup",
+            "The CSGOInput hook failed to install. Command features may not run.");
     } else if (!userCmdHookInstalled) {
         SimpleMessageBox{}.showWarning("FunBun - command hook",
             "The main CSGOInput hook is installed, but CreateMoveUserCmd was not installed.\n"
