@@ -5,6 +5,7 @@
 #include "Utils/ReturnAddress.h"
 #include "Features/Visuals/Wallhack/Wallhack.h"
 #include "Features/Combat/Fly/Fly.h"
+#include "Platform/SimpleMessageBox.h"
 
 // SDL_PeepEvents is called from the game thread. Retry GUI initialization
 // every 64 calls instead of on every event. Keep this counter statically
@@ -40,7 +41,7 @@ static unsigned int panoramaGuiRetryCounter = 63;
     hookContext.config().scheduleLoad();
     // Restore the render callback: it drives the existing player ESP and HUD
     // entity loop. EntityClassifier now tolerates missing non-player classes.
-    hookContext.hooks().viewRenderHook.install();
+    const auto viewRenderHookInstalled = hookContext.hooks().viewRenderHook.install();
 #if IS_WIN64()
     // Install only after FullGlobalContext has published the pattern results.
     // CSGOInputHook independently validates the live CCSGOInput VMT target;
@@ -48,7 +49,28 @@ static unsigned int panoramaGuiRetryCounter = 63;
     // function prologue and fails closed when the client build differs.
     // This activates the command callback path used by Triggerbot/Fly without
     // guessing a WriteMoveCrc slot or patching an unverified VMT entry.
-    (void)hookContext.hooks().csgoInputHook.install();
+    const auto csgoInputHookInstalled = hookContext.hooks().csgoInputHook.install()
+        && hookContext.hooks().csgoInputHook.isInstalled();
+    const auto userCmdHookInstalled = hookContext.hooks().csgoInputHook.hasUserCmdHook();
+    if (!viewRenderHookInstalled && !csgoInputHookInstalled) {
+        SimpleMessageBox{}.showWarning("FunBun - hook startup",
+            "Both required game hooks failed to install. Visual and command features may not run.");
+    } else if (!viewRenderHookInstalled) {
+        SimpleMessageBox{}.showWarning("FunBun - hook startup",
+            "The ViewRender hook failed to install. Visual features may not run.");
+    } else if (!csgoInputHookInstalled) {
+        SimpleMessageBox{}.showWarning("FunBun - hook startup",
+            "The CSGOInput hook failed to install. Command features may not run.");
+    } else if (!userCmdHookInstalled) {
+        SimpleMessageBox{}.showWarning("FunBun - command hook",
+            "The main CSGOInput hook is installed, but CreateMoveUserCmd was not installed.\n"
+            "Features that require the live user command (including Triggerbot and command-based Fly) will not run.");
+    }
+#else
+    const auto csgoInputHookInstalled = false;
+    (void)csgoInputHookInstalled;
+    if (!viewRenderHookInstalled)
+        SimpleMessageBox{}.showWarning("FunBun - hook startup", "The ViewRender hook failed to install. Visual features may not run.");
 #endif
     tryInitializePanoramaGUI(hookContext);
 }

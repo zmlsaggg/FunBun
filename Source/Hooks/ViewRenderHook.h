@@ -32,20 +32,23 @@ public:
         return hook.wasEverInstalled() && viewRender && *viewRender && hook.isInstalled(*reinterpret_cast<std::uintptr_t**>(*viewRender));
     }
 
-    void install() noexcept
+    [[nodiscard]] bool install() noexcept
     {
         if (!viewRender || !*viewRender)
-            return;
+            return false;
 
         auto** vmt = reinterpret_cast<std::uintptr_t**>(*viewRender);
         if (!vmt || !*vmt)
-            return;
+            return false;
 
         if (hook.install(vmtLengthCalculator, *vmt)) {
             originalOnRenderStart = hook.hook(4, &ViewRenderHook_onRenderStart);
-            if (!originalOnRenderStart)
+            if (!originalOnRenderStart) {
                 hook.uninstall(*vmt);
+                return false;
+            }
         }
+        return isInstalled() && originalOnRenderStart != nullptr;
     }
 
     cs2::CViewRender** viewRender;
