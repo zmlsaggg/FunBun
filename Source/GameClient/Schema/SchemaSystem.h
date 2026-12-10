@@ -37,7 +37,7 @@ public:
 private:
     [[nodiscard]] static bool isCrosshairField(const char* className, const char* fieldName) noexcept
     {
-        return std::strcmp(className, "C_CSPlayerPawnBase") == 0
+        return std::strcmp(className, "C_CSPlayerPawn") == 0
             && std::strcmp(fieldName, "m_iIDEntIndex") == 0;
     }
 
