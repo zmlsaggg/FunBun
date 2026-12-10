@@ -137,7 +137,7 @@ public:
         if (!offset || *offset < 0 || *offset > 0x100000)
             return false;
         const auto address = reinterpret_cast<std::uintptr_t>(playerPawn) + static_cast<std::uintptr_t>(*offset);
-        if (!PlatformMemory::isMemoryReadable(address))
+        if (!PlatformMemory::isMemoryWritableRange(address, sizeof(moveType)))
             return false;
         std::memcpy(reinterpret_cast<void*>(address), &moveType, sizeof(moveType));
         return true;
