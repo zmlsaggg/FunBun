@@ -179,7 +179,7 @@ public:
     {
         if (!playerPawn)
             return std::nullopt;
-        const auto offset = hookContext.schemaSystem().fieldOffset("C_CSPlayerPawnBase", "m_iIDEntIndex");
+        const auto offset = hookContext.schemaSystem().fieldOffset("C_CSPlayerPawn", "m_iIDEntIndex");
         if (!offset || *offset > 0x100000)
             return std::nullopt;
         const auto pawnAddress = reinterpret_cast<std::uintptr_t>(playerPawn);
