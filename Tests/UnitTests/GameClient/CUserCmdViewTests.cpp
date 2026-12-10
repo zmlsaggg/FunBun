@@ -184,7 +184,8 @@ TEST(CUserCmdViewTest, SetsLegacyAndSerializedAttackButtonState)
     EXPECT_EQ(baseHasBits & 0x2, 0x2);
     EXPECT_EQ(buttonHasBits & 0x3, 0x3);
     EXPECT_EQ(attackHistoryIndex, 0);
-    EXPECT_EQ(commandHasBits & 0x09, 0x09);
+    EXPECT_EQ(commandHasBits & 0x21, 0x21);
+    EXPECT_EQ(commandHasBits & 0x08, 0x00);
 }
 
 TEST(CUserCmdViewTest, WritesMovementAxesAndSetsProtobufPresenceBits)
