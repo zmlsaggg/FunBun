@@ -105,7 +105,8 @@ public:
 
         // Preserve the legacy tick delay. A configured time delay is fail-closed:
         // if curtime is unavailable, the trigger does not fire early.
-        if (state.ticksOnTarget <= GET_CONFIG_VAR(triggerbot_vars::DelayTicks))
+        const auto delayTicks = GET_CONFIG_VAR(triggerbot_vars::DelayTicks);
+        if (delayTicks > 0 && state.ticksOnTarget <= static_cast<std::uint32_t>(delayTicks))
             return;
 
         if (state.targetAcquiredAt < 0.0f && currentTime.hasValue())
