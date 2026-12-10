@@ -100,7 +100,7 @@ public:
             return false;
 
         // input_history is a repeated protobuf field and has no presence bit.
-        // Attack1's actual CSGOUserCmdPB bit is 0x08 (not the left-hand bit).
+        // Attack1's CSGOUserCmdPB presence bit is 0x20 (field 6).
         setBits(userCmd, kCsgoUserCmdHasBitsOffset,
             kCsgoUserCmdBaseHasBit | kCsgoUserCmdAttack1HistoryIndexHasBit);
         setBits(baseCommand, kProtoHasBitsOffset, kBaseButtonsHasBit);
