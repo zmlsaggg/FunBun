@@ -3,7 +3,6 @@
 #include <cstdint>
 
 #include <Features/Combat/Triggerbot/TriggerbotTiming.h>
-
 #include <Features/Combat/Triggerbot/TriggerbotConfigVariables.h>
 #include <GameClient/Entities/PlayerPawn.h>
 #include <GameClient/EntitySystem/EntitySystem.h>
@@ -20,14 +19,8 @@ public:
 
     void run(void* userCmd) const noexcept
     {
-        static std::uint32_t previousTargetHandle = 0;
-        static int ticksOnTarget = 0;
-        static float targetAcquiredAt = -1.0f;
-        const auto resetTarget = [&]() noexcept {
-            previousTargetHandle = 0;
-            ticksOnTarget = 0;
-            targetAcquiredAt = -1.0f;
-        };
+        auto& state = hookContext.featuresStates().combatFeaturesStates.triggerbotState;
+        const auto resetTarget = [&]() noexcept { state.reset(); };
 
         if (!userCmd || !GET_CONFIG_VAR(triggerbot_vars::Enabled)) {
             resetTarget();
@@ -85,23 +78,42 @@ public:
             return;
         }
 
-        const auto targetHandle = target.baseEntity().handle().value;
-        if (targetHandle != previousTargetHandle) {
-            previousTargetHandle = targetHandle;
-            ticksOnTarget = 1;
-            targetAcquiredAt = hookContext.globalVars().curtime().valueOr(-1.0f);
-        } else if (ticksOnTarget < 255) {
-            ++ticksOnTarget;
+        const auto currentTime = hookContext.globalVars().curtime();
+        if (currentTime.hasValue() && state.lastObservedTime >= 0.0f
+            && currentTime.value() < state.lastObservedTime) {
+            // Round/time reset: don't let a previous target dwell period carry
+            // over into a new round or a restarted local clock.
+            resetTarget();
         }
 
-        // Preserve the legacy tick delay and add target dwell/reaction timing.
-        if (targetAcquiredAt < 0.0f)
-            targetAcquiredAt = hookContext.globalVars().curtime().valueOr(-1.0f);
-        if (ticksOnTarget <= GET_CONFIG_VAR(triggerbot_vars::DelayTicks))
+        const auto targetHandle = target.baseEntity().handle().value;
+        if (targetHandle == 0) {
+            resetTarget();
             return;
-        const auto currentTime = hookContext.globalVars().curtime();
-        if (currentTime.hasValue() && targetAcquiredAt >= 0.0f
-            && !triggerbot::delayElapsed(currentTime.value(), targetAcquiredAt,
+        }
+
+        if (targetHandle != state.targetHandle) {
+            state.targetHandle = targetHandle;
+            state.ticksOnTarget = 1;
+            state.targetAcquiredAt = currentTime.valueOr(-1.0f);
+        } else if (state.ticksOnTarget < 255) {
+            ++state.ticksOnTarget;
+        }
+
+        if (currentTime.hasValue())
+            state.lastObservedTime = currentTime.value();
+
+        // Preserve the legacy tick delay. A configured time delay is fail-closed:
+        // if curtime is unavailable, the trigger does not fire early.
+        const auto delayTicks = GET_CONFIG_VAR(triggerbot_vars::DelayTicks);
+        if (delayTicks > 0 && state.ticksOnTarget <= static_cast<std::uint32_t>(delayTicks))
+            return;
+
+        if (state.targetAcquiredAt < 0.0f && currentTime.hasValue())
+            state.targetAcquiredAt = currentTime.value();
+
+        if (!triggerbot::timeDelaySatisfied(currentTime.hasValue(),
+                currentTime.valueOr(-1.0f), state.targetAcquiredAt,
                 GET_CONFIG_VAR(triggerbot_vars::AimTimeMs),
                 GET_CONFIG_VAR(triggerbot_vars::DelayMilliseconds)))
             return;
