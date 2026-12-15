@@ -50,6 +50,8 @@ static bool csgoInputFailureReported = false;
 
     const auto reason = hook.installFailure();
     if (reason == CSGOInputHook::InstallFailure::InputObjectUnavailable
+        || reason == CSGOInputHook::InstallFailure::InputObjectUnreadable
+        || reason == CSGOInputHook::InstallFailure::VmtPointerNull
         || reason == CSGOInputHook::InstallFailure::InvalidVmt) {
         if (++csgoInputRetryAttempts < 30)
             return;
@@ -67,7 +69,19 @@ static bool csgoInputFailureReported = false;
         message = "CreateMove function pattern was not resolved.";
         break;
     case CSGOInputHook::InstallFailure::InvalidVmt:
-        message = "CSGOInput VMT was not valid after 30 retries.";
+        message = "CSGOInput VMT length could not be validated after 30 retries.";
+        break;
+    case CSGOInputHook::InstallFailure::InputObjectUnreadable:
+        message = "CSGOInput object address was not readable after 30 retries.";
+        break;
+    case CSGOInputHook::InstallFailure::VmtPointerNull:
+        message = "CSGOInput object still has a null VMT pointer after 30 retries.";
+        break;
+    case CSGOInputHook::InstallFailure::VmtOutsideClientRdata:
+        message = "CSGOInput VMT pointer is outside client.dll .rdata. Refusing to hook an unrecognized table.";
+        break;
+    case CSGOInputHook::InstallFailure::FirstVmtEntryOutsideClientText:
+        message = "The first CSGOInput VMT entry does not point into client.dll .text. Refusing to hook an unrecognized table.";
         break;
     case CSGOInputHook::InstallFailure::CreateMoveNotInVmt:
         message = "Resolved CreateMove function was not present in the live CSGOInput VMT.";
