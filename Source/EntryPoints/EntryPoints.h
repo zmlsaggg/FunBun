@@ -28,13 +28,13 @@ static unsigned int panoramaGuiRetryCounter = 63;
         hookContext.hooks().peepEventsHook.disable();
 }
 
+#if IS_WIN64()
 static unsigned int csgoInputRetryCounter = 63;
 static unsigned int csgoInputRetryAttempts = 0;
 static bool csgoInputFailureReported = false;
 
 [[NOINLINE]] void tryInstallCSGOInputHook(auto& hookContext) noexcept
 {
-#if IS_WIN64()
     auto& hook = hookContext.hooks().csgoInputHook;
     if (hook.isInstalled() || csgoInputFailureReported)
         return;
