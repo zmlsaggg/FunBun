@@ -28,6 +28,65 @@ static unsigned int panoramaGuiRetryCounter = 63;
         hookContext.hooks().peepEventsHook.disable();
 }
 
+#if IS_WIN64()
+static unsigned int csgoInputRetryCounter = 63;
+static unsigned int csgoInputRetryAttempts = 0;
+static bool csgoInputFailureReported = false;
+#endif
+
+[[NOINLINE]] void tryInstallCSGOInputHook(auto& hookContext) noexcept
+{
+#if IS_WIN64()
+    auto& hook = hookContext.hooks().csgoInputHook;
+    if (hook.isInstalled() || csgoInputFailureReported)
+        return;
+
+    if (++csgoInputRetryCounter < 64)
+        return;
+    csgoInputRetryCounter = 0;
+
+    if (hook.install())
+        return;
+
+    const auto reason = hook.installFailure();
+    if (reason == CSGOInputHook::InstallFailure::InputObjectUnavailable
+        || reason == CSGOInputHook::InstallFailure::InvalidVmt) {
+        if (++csgoInputRetryAttempts < 30)
+            return;
+    }
+
+    const char* message = "CSGOInput hook installation failed.";
+    switch (reason) {
+    case CSGOInputHook::InstallFailure::InputPointerUnavailable:
+        message = "CSGOInput global pointer pattern was not resolved.";
+        break;
+    case CSGOInputHook::InstallFailure::InputObjectUnavailable:
+        message = "CSGOInput object was not published after 30 retries.";
+        break;
+    case CSGOInputHook::InstallFailure::CreateMovePatternUnavailable:
+        message = "CreateMove function pattern was not resolved.";
+        break;
+    case CSGOInputHook::InstallFailure::InvalidVmt:
+        message = "CSGOInput VMT was not valid after 30 retries.";
+        break;
+    case CSGOInputHook::InstallFailure::CreateMoveNotInVmt:
+        message = "Resolved CreateMove function was not present in the live CSGOInput VMT.";
+        break;
+    case CSGOInputHook::InstallFailure::VmtInstallFailed:
+        message = "Could not create the CSGOInput VMT copy.";
+        break;
+    case CSGOInputHook::InstallFailure::HookSlotFailed:
+        message = "Could not replace the validated CreateMove VMT slot.";
+        break;
+    default:
+        break;
+    }
+
+    csgoInputFailureReported = true;
+    SimpleMessageBox{}.showWarning("FunBun - CSGOInput hook", message);
+#endif
+}
+
 [[NOINLINE]] void finishInit(auto& hookContext)
 {
     // Diagnostic isolation: defer EntitySystem class enumeration until its
@@ -51,21 +110,15 @@ static unsigned int panoramaGuiRetryCounter = 63;
     // guessing a WriteMoveCrc slot or patching an unverified VMT entry.
     const auto csgoInputHookInstalled = hookContext.hooks().csgoInputHook.install()
         && hookContext.hooks().csgoInputHook.isInstalled();
-    const auto userCmdHookInstalled = hookContext.hooks().csgoInputHook.hasUserCmdHook();
-    if (!viewRenderHookInstalled && !csgoInputHookInstalled) {
-        SimpleMessageBox{}.showWarning("FunBun - hook startup",
-            "Both required game hooks failed to install. Visual and command features may not run.");
-    } else if (!viewRenderHookInstalled) {
+    if (!viewRenderHookInstalled)
         SimpleMessageBox{}.showWarning("FunBun - hook startup",
             "The ViewRender hook failed to install. Visual features may not run.");
-    } else if (!csgoInputHookInstalled) {
-        SimpleMessageBox{}.showWarning("FunBun - hook startup",
-            "The CSGOInput hook failed to install. Command features may not run.");
-    } else if (!userCmdHookInstalled) {
+    if (!csgoInputHookInstalled)
+        tryInstallCSGOInputHook(hookContext);
+    else if (!hookContext.hooks().csgoInputHook.hasUserCmdHook())
         SimpleMessageBox{}.showWarning("FunBun - command hook",
             "The main CSGOInput hook is installed, but CreateMoveUserCmd was not installed.\n"
             "Features that require the live user command (including Triggerbot and command-based Fly) will not run.");
-    }
 #else
     const auto csgoInputHookInstalled = false;
     (void)csgoInputHookInstalled;
@@ -153,6 +206,7 @@ void ViewRenderHook_onRenderStart(cs2::CViewRender* thisptr) noexcept
         return;
     }
 
+    tryInstallCSGOInputHook(hookContext);
     hookContext.clearRenderHookState();
     originalOnRenderStart(thisptr);
     hookContext.make<InWorldPanels>().updateState();
