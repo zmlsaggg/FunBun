@@ -32,9 +32,11 @@ static unsigned int panoramaGuiRetryCounter = 63;
 static unsigned int csgoInputRetryCounter = 63;
 static unsigned int csgoInputRetryAttempts = 0;
 static bool csgoInputFailureReported = false;
+#endif
 
 [[NOINLINE]] void tryInstallCSGOInputHook(auto& hookContext) noexcept
 {
+#if IS_WIN64()
     auto& hook = hookContext.hooks().csgoInputHook;
     if (hook.isInstalled() || csgoInputFailureReported)
         return;
@@ -47,9 +49,6 @@ static bool csgoInputFailureReported = false;
         return;
 
     const auto reason = hook.installFailure();
-    // The global CCSGOInput instance can be published after the first SDL
-    // callback. Retry only readiness failures; a signature/VMT mismatch is
-    // reported rather than repeatedly scanning and attempting the same hook.
     if (reason == CSGOInputHook::InstallFailure::InputObjectUnavailable
         || reason == CSGOInputHook::InstallFailure::InvalidVmt) {
         if (++csgoInputRetryAttempts < 30)
