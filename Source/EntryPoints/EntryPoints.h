@@ -77,8 +77,8 @@ static bool csgoInputFailureReported = false;
     case CSGOInputHook::InstallFailure::VmtPointerNull:
         message = "CSGOInput object still has a null VMT pointer after 30 retries.";
         break;
-    case CSGOInputHook::InstallFailure::VmtOutsideClientRdata:
-        message = "CSGOInput VMT pointer is outside client.dll .rdata. Refusing to hook an unrecognized table.";
+    case CSGOInputHook::InstallFailure::VmtUnreadable:
+        message = "CSGOInput VMT memory range is not readable. Refusing to inspect an invalid table.";
         break;
     case CSGOInputHook::InstallFailure::FirstVmtEntryOutsideClientText:
         message = "The first CSGOInput VMT entry does not point into client.dll .text. Refusing to hook an unrecognized table.";
