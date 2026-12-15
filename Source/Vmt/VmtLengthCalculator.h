@@ -20,10 +20,21 @@ struct VmtLengthCalculator {
         return VmtLength{ length };
     }
 
+    [[nodiscard]] bool containsVmtSlotAddress(std::uintptr_t address) const noexcept
+    {
+        return vmtSection.contains(address, sizeof(std::uintptr_t));
+    }
+
+    [[nodiscard]] bool containsCodeAddress(std::uintptr_t address) const noexcept
+    {
+        return codeSection.contains(address);
+    }
+
 private:
     [[nodiscard]] bool isVmtEntry(const std::uintptr_t* pointer) const noexcept
     {
-        return vmtSection.contains(std::uintptr_t(pointer), sizeof(std::uintptr_t)) && codeSection.contains(*pointer);
+        return vmtSection.contains(std::uintptr_t(pointer), sizeof(std::uintptr_t))
+            && codeSection.contains(*pointer);
     }
 
     MemorySection codeSection;
