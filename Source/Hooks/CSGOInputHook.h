@@ -184,6 +184,10 @@ public:
         InputObjectUnavailable,
         CreateMovePatternUnavailable,
         InvalidVmt,
+        InputObjectUnreadable,
+        VmtPointerNull,
+        VmtOutsideClientRdata,
+        FirstVmtEntryOutsideClientText,
         CreateMoveNotInVmt,
         VmtInstallFailed,
         HookSlotFailed,
@@ -259,10 +263,32 @@ public:
             return false;
         }
         auto** objectVmt = reinterpret_cast<std::uintptr_t**>(*inputPointer);
-        if (!objectVmt || !*objectVmt) {
-            installFailureReason = InstallFailure::InvalidVmt;
+        if (!PlatformMemory::isMemoryReadableRange(
+                reinterpret_cast<std::uintptr_t>(objectVmt), sizeof(std::uintptr_t))) {
+            installFailureReason = InstallFailure::InputObjectUnreadable;
             return false;
         }
+        if (!*objectVmt) {
+            installFailureReason = InstallFailure::VmtPointerNull;
+            return false;
+        }
+
+        const auto vmtAddress = reinterpret_cast<std::uintptr_t>(*objectVmt);
+        if (!vmtLengthCalculator.containsVmtSlotAddress(vmtAddress)) {
+            installFailureReason = InstallFailure::VmtOutsideClientRdata;
+            return false;
+        }
+
+        // The vtable pointer is now known to address a readable slot inside
+        // client.dll's .rdata section. Check the first entry separately so a
+        // foreign trampoline or mismatched module is not reported as a generic
+        // zero-length VMT.
+        const auto firstVmtEntry = (*objectVmt)[0];
+        if (!vmtLengthCalculator.containsCodeAddress(firstVmtEntry)) {
+            installFailureReason = InstallFailure::FirstVmtEntryOutsideClientText;
+            return false;
+        }
+
         const auto length = static_cast<std::size_t>(vmtLengthCalculator(*objectVmt));
         if (length == 0) {
             installFailureReason = InstallFailure::InvalidVmt;
