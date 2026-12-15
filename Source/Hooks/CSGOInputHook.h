@@ -186,7 +186,7 @@ public:
         InvalidVmt,
         InputObjectUnreadable,
         VmtPointerNull,
-        VmtOutsideClientRdata,
+        VmtUnreadable,
         FirstVmtEntryOutsideClientText,
         CreateMoveNotInVmt,
         VmtInstallFailed,
@@ -274,22 +274,23 @@ public:
         }
 
         const auto vmtAddress = reinterpret_cast<std::uintptr_t>(*objectVmt);
-        if (!vmtLengthCalculator.containsVmtSlotAddress(vmtAddress)) {
-            installFailureReason = InstallFailure::VmtOutsideClientRdata;
+        if (!PlatformMemory::isMemoryReadableRange(
+                vmtAddress, 64 * sizeof(std::uintptr_t))) {
+            installFailureReason = InstallFailure::VmtUnreadable;
             return false;
         }
 
-        // The vtable pointer is now known to address a readable slot inside
-        // client.dll's .rdata section. Check the first entry separately so a
-        // foreign trampoline or mismatched module is not reported as a generic
-        // zero-length VMT.
+        // Do not require the live VMT pointer itself to reside in client.dll
+        // .rdata. Some engine/runtime objects use a private VMT copy. What
+        // matters here is that the table is readable and its entries resolve
+        // to executable addresses in the expected client.dll code section.
         const auto firstVmtEntry = (*objectVmt)[0];
         if (!vmtLengthCalculator.containsCodeAddress(firstVmtEntry)) {
             installFailureReason = InstallFailure::FirstVmtEntryOutsideClientText;
             return false;
         }
 
-        const auto length = static_cast<std::size_t>(vmtLengthCalculator(*objectVmt));
+        const auto length = static_cast<std::size_t>(vmtLengthCalculator.runtimeLength(*objectVmt));
         if (length == 0) {
             installFailureReason = InstallFailure::InvalidVmt;
             return false;
