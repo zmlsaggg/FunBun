@@ -178,6 +178,20 @@ class CSGOInputHook {
 #endif
 
 public:
+    enum class InstallFailure {
+        None,
+        InputPointerUnavailable,
+        InputObjectUnavailable,
+        CreateMovePatternUnavailable,
+        InvalidVmt,
+        CreateMoveNotInVmt,
+        VmtInstallFailed,
+        HookSlotFailed,
+        AlreadyInstalled
+    };
+
+    [[nodiscard]] InstallFailure installFailure() const noexcept { return installFailureReason; }
+
     using SetViewAngles = void(cs2::CCSGOInput*, int, float*);
     using GetViewAngles = float*(cs2::CCSGOInput*, int);
     using CreateMoveUserCmd = bool(cs2::CCSGOInput*, int, void*);
@@ -227,11 +241,33 @@ public:
 
     [[nodiscard]] bool install() noexcept
     {
-        if (!inputPointer || !*inputPointer || !expectedCreateMove || hook.wasEverInstalled()) return false;
+        installFailureReason = InstallFailure::None;
+        if (hook.wasEverInstalled()) {
+            installFailureReason = InstallFailure::AlreadyInstalled;
+            return false;
+        }
+        if (!inputPointer) {
+            installFailureReason = InstallFailure::InputPointerUnavailable;
+            return false;
+        }
+        if (!*inputPointer) {
+            installFailureReason = InstallFailure::InputObjectUnavailable;
+            return false;
+        }
+        if (!expectedCreateMove) {
+            installFailureReason = InstallFailure::CreateMovePatternUnavailable;
+            return false;
+        }
         auto** objectVmt = reinterpret_cast<std::uintptr_t**>(*inputPointer);
-        if (!objectVmt || !*objectVmt) return false;
+        if (!objectVmt || !*objectVmt) {
+            installFailureReason = InstallFailure::InvalidVmt;
+            return false;
+        }
         const auto length = static_cast<std::size_t>(vmtLengthCalculator(*objectVmt));
-        if (length == 0) return false;
+        if (length == 0) {
+            installFailureReason = InstallFailure::InvalidVmt;
+            return false;
+        }
 
         const auto expectedAddress = reinterpret_cast<std::uintptr_t>(expectedCreateMove);
         std::size_t slot = length;
@@ -239,12 +275,16 @@ public:
             if ((*objectVmt)[i] == expectedAddress)
                 slot = i;
         }
-        if (slot == length) return false;
+        if (slot == length) {
+            installFailureReason = InstallFailure::CreateMoveNotInVmt;
+            return false;
+        }
 
         originalCreateMoveUserCmd = nullptr;
         activeInstance = this;
         if (!hook.install(vmtLengthCalculator, *objectVmt)) {
             activeInstance = nullptr;
+            installFailureReason = InstallFailure::VmtInstallFailed;
             return false;
         }
 
@@ -252,6 +292,7 @@ public:
         if (!originalCreateMove) {
             hook.uninstall(*objectVmt);
             activeInstance = nullptr;
+            installFailureReason = InstallFailure::HookSlotFailed;
             return false;
         }
         createMoveSlot = slot;
@@ -556,4 +597,5 @@ private:
     CreateMoveUserCmd* originalCreateMoveUserCmd{nullptr};
     WriteMoveCrc* originalWriteMoveCrc{nullptr};
     std::size_t createMoveSlot{};
+    InstallFailure installFailureReason{InstallFailure::None};
 };
