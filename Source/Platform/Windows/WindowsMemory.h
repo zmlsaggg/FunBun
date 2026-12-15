@@ -30,20 +30,36 @@ private:
         if (size == 0 || address < 0x10000 || size > UINTPTR_MAX - address)
             return false;
 
-        MEMORY_BASIC_INFORMATION mbi{};
-        if (VirtualQuery(reinterpret_cast<const void*>(address), &mbi, sizeof(mbi)) != sizeof(mbi))
-            return false;
-
         constexpr auto kUnreadableMask = PAGE_NOACCESS | PAGE_GUARD;
-        const auto protection = mbi.Protect & 0xFF;
-        if (mbi.State != MEM_COMMIT || !(protection & allowedProtectionMask)
-            || (mbi.Protect & kUnreadableMask))
-            return false;
+        const auto rangeEnd = address + size;
+        auto cursor = address;
 
-        const auto regionStart = reinterpret_cast<std::uintptr_t>(mbi.BaseAddress);
-        if (mbi.RegionSize > UINTPTR_MAX - regionStart)
-            return false;
-        const auto regionEnd = regionStart + mbi.RegionSize;
-        return address >= regionStart && address + size <= regionEnd;
+        // A valid range may span multiple adjacent VirtualQuery regions (for
+        // example, two separately protected committed pages). Validate every
+        // region intersecting the requested range instead of requiring the
+        // entire range to fit inside the first region.
+        while (cursor < rangeEnd) {
+            MEMORY_BASIC_INFORMATION mbi{};
+            if (VirtualQuery(reinterpret_cast<const void*>(cursor), &mbi, sizeof(mbi)) != sizeof(mbi))
+                return false;
+
+            const auto regionStart = reinterpret_cast<std::uintptr_t>(mbi.BaseAddress);
+            if (mbi.RegionSize > UINTPTR_MAX - regionStart)
+                return false;
+
+            const auto regionEnd = regionStart + mbi.RegionSize;
+            if (regionStart > cursor || regionEnd <= cursor || mbi.State != MEM_COMMIT)
+                return false;
+
+            const auto protection = mbi.Protect & 0xFF;
+            if (!(protection & allowedProtectionMask) || (mbi.Protect & kUnreadableMask))
+                return false;
+
+            // Advance only through the region VirtualQuery confirmed. A gap,
+            // uncommitted region, guard page, or disallowed protection fails.
+            cursor = regionEnd < rangeEnd ? regionEnd : rangeEnd;
+        }
+
+        return true;
     }
 };
