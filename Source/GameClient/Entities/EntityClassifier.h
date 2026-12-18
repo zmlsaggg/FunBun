@@ -136,11 +136,6 @@ public:
             initFailure = InitFailureReason::NoEntityClassesResolved;
             return false;
         }
-        if (typeIndexToSortedClassIndex.size() <= playerTypeIndex) {
-            initFailure = InitFailureReason::PlayerPawnClassUnavailable;
-            return false;
-        }
-
         for (std::size_t sortedIndex = 0; sortedIndex < resolvedCount; ++sortedIndex)
             typeIndexToSortedClassIndex[sortedClassIndexToTypeIndex[sortedIndex]] = static_cast<EntityTypeInfo::Index>(sortedIndex);
 
