@@ -31,6 +31,8 @@ static unsigned int panoramaGuiRetryCounter = 63;
 static unsigned int viewRenderRetryCounter = 63;
 static unsigned int viewRenderRetryAttempts = 0;
 static bool viewRenderFailureReported = false;
+static unsigned int entityClassifierRetryAttempts = 0;
+static bool entityClassifierFailureReported = false;
 
 // CViewRender may not exist when the global context is first promoted.
 // Retry from the game-thread event pump instead of permanently giving up
@@ -241,10 +243,29 @@ void ViewRenderHook_onRenderStart(cs2::CViewRender* thisptr) noexcept
     // visual path until the complete class map has been validated.
     if (!hookContext.entityClassifier().isInitialized()
         && !hookContext.entityClassifier().init(hookContext)) {
+        if (++entityClassifierRetryAttempts >= 300 && !entityClassifierFailureReported) {
+            entityClassifierFailureReported = true;
+            const char* message = "EntityClassifier could not initialize. The render entity loop is being skipped.";
+            switch (hookContext.entityClassifier().initFailureReason()) {
+            case EntityClassifier::InitFailureReason::EntityClassTableUnavailable:
+                message = "The client entity-class table is unavailable. Boxes, Skeleton and other entity visuals are being skipped.";
+                break;
+            case EntityClassifier::InitFailureReason::NoEntityClassesResolved:
+                message = "The client entity-class table was found, but no known entity classes could be resolved. Entity visuals are being skipped.";
+                break;
+            case EntityClassifier::InitFailureReason::PlayerPawnClassUnavailable:
+                message = "The C_CSPlayerPawn class is unavailable in the client entity-class table. Player visuals are being skipped.";
+                break;
+            case EntityClassifier::InitFailureReason::None:
+                break;
+            }
+            SimpleMessageBox{}.showWarning("FunBun - Entity classifier", message);
+        }
         originalOnRenderStart(thisptr);
         return;
     }
 
+    entityClassifierRetryAttempts = 0;
     tryInstallCSGOInputHook(hookContext);
     hookContext.clearRenderHookState();
     originalOnRenderStart(thisptr);
