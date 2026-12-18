@@ -28,6 +28,33 @@ static unsigned int panoramaGuiRetryCounter = 63;
         hookContext.hooks().peepEventsHook.disable();
 }
 
+static unsigned int viewRenderRetryCounter = 63;
+static unsigned int viewRenderRetryAttempts = 0;
+static bool viewRenderFailureReported = false;
+
+// CViewRender may not exist when the global context is first promoted.
+// Retry from the game-thread event pump instead of permanently giving up
+// after the one-time initialization attempt.
+[[NOINLINE]] void tryInstallViewRenderHook(auto& hookContext) noexcept
+{
+    auto& hook = hookContext.hooks().viewRenderHook;
+    if (hook.isInstalled())
+        return;
+
+    if (++viewRenderRetryCounter < 64)
+        return;
+    viewRenderRetryCounter = 0;
+
+    if (hook.install())
+        return;
+
+    if (++viewRenderRetryAttempts >= 30 && !viewRenderFailureReported) {
+        viewRenderFailureReported = true;
+        SimpleMessageBox{}.showWarning("FunBun - ViewRender hook",
+            "The ViewRender hook is still unavailable after 30 retries. Visual features remain inactive; retrying continues.");
+    }
+}
+
 #if IS_WIN64()
 static unsigned int csgoInputRetryCounter = 63;
 static unsigned int csgoInputRetryAttempts = 0;
@@ -114,7 +141,7 @@ static bool csgoInputFailureReported = false;
     hookContext.config().scheduleLoad();
     // Restore the render callback: it drives the existing player ESP and HUD
     // entity loop. EntityClassifier now tolerates missing non-player classes.
-    const auto viewRenderHookInstalled = hookContext.hooks().viewRenderHook.install();
+    tryInstallViewRenderHook(hookContext);
 #if IS_WIN64()
     // Install only after FullGlobalContext has published the pattern results.
     // CSGOInputHook independently validates the live CCSGOInput VMT target;
@@ -124,9 +151,6 @@ static bool csgoInputFailureReported = false;
     // guessing a WriteMoveCrc slot or patching an unverified VMT entry.
     const auto csgoInputHookInstalled = hookContext.hooks().csgoInputHook.install()
         && hookContext.hooks().csgoInputHook.isInstalled();
-    if (!viewRenderHookInstalled)
-        SimpleMessageBox{}.showWarning("FunBun - hook startup",
-            "The ViewRender hook failed to install. Visual features may not run.");
     if (!csgoInputHookInstalled)
         tryInstallCSGOInputHook(hookContext);
     else if (!hookContext.hooks().csgoInputHook.hasUserCmdHook())
@@ -136,8 +160,6 @@ static bool csgoInputFailureReported = false;
 #else
     const auto csgoInputHookInstalled = false;
     (void)csgoInputHookInstalled;
-    if (!viewRenderHookInstalled)
-        SimpleMessageBox{}.showWarning("FunBun - hook startup", "The ViewRender hook failed to install. Visual features may not run.");
 #endif
     tryInitializePanoramaGUI(hookContext);
 }
@@ -159,6 +181,9 @@ int SDLHook_PeepEvents(void* events, int numevents, int action, unsigned minType
     } else if (!hookContext.template make<PanoramaGUI>().isInitialized()) {
         tryInitializePanoramaGUI(hookContext);
     }
+
+    // Keep retrying late-bound render interfaces even after core initialization.
+    tryInstallViewRenderHook(hookContext);
 
     const auto original = hookContext.hooks().peepEventsHook.original;
     if (!original)
