@@ -74,9 +74,21 @@ private:
 
 class EntityClassifier {
 public:
+    enum class InitFailureReason {
+        None,
+        EntityClassTableUnavailable,
+        NoEntityClassesResolved,
+        PlayerPawnClassUnavailable
+    };
+
     [[nodiscard]] bool isInitialized() const noexcept
     {
         return initialized;
+    }
+
+    [[nodiscard]] InitFailureReason initFailureReason() const noexcept
+    {
+        return initFailure;
     }
 
     [[nodiscard]] bool init(auto& hookContext) noexcept
@@ -85,8 +97,10 @@ public:
             return true;
 
         auto entitySystem = hookContext.template make<EntitySystem>();
-        if (!entitySystem.hasEntityClasses())
+        if (!entitySystem.hasEntityClasses()) {
+            initFailure = InitFailureReason::EntityClassTableUnavailable;
             return false;
+        }
 
         constexpr auto kClassCount = std::tuple_size_v<cs2::EntityClasses>;
         constexpr auto kInvalidIndex = (std::numeric_limits<EntityTypeInfo::Index>::max)();
@@ -118,22 +132,32 @@ public:
         });
 
         constexpr auto playerTypeIndex = utils::typeIndex<cs2::C_CSPlayerPawn, cs2::EntityClasses>();
-        if (resolvedCount == 0 || typeIndexToSortedClassIndex.size() <= playerTypeIndex)
+        if (resolvedCount == 0) {
+            initFailure = InitFailureReason::NoEntityClassesResolved;
             return false;
+        }
+        if (typeIndexToSortedClassIndex.size() <= playerTypeIndex) {
+            initFailure = InitFailureReason::PlayerPawnClassUnavailable;
+            return false;
+        }
 
         for (std::size_t sortedIndex = 0; sortedIndex < resolvedCount; ++sortedIndex)
             typeIndexToSortedClassIndex[sortedClassIndexToTypeIndex[sortedIndex]] = static_cast<EntityTypeInfo::Index>(sortedIndex);
 
-        // Player classification is essential for player ESP. Retry on later
-        // frames if the engine has not published that particular class yet.
-        if (typeIndexToSortedClassIndex[playerTypeIndex] == kInvalidIndex)
+        // Player classification is essential for the render entity loop.
+        // Retain a specific reason so a missing class is distinguishable from
+        // an unavailable entity-class table during runtime diagnostics.
+        if (typeIndexToSortedClassIndex[playerTypeIndex] == kInvalidIndex) {
+            initFailure = InitFailureReason::PlayerPawnClassUnavailable;
             return false;
+        }
 
         entityClasses = resolvedClasses;
         entityClassIndexToTypeIndex = sortedClassIndexToTypeIndex;
         entityTypeIndexToClassIndex = typeIndexToSortedClassIndex;
         classCount = resolvedCount;
         initialized = true;
+        initFailure = InitFailureReason::None;
         return true;
     }
 
@@ -169,4 +193,5 @@ private:
     std::array<EntityTypeInfo::Index, std::tuple_size_v<cs2::EntityClasses>> entityClassIndexToTypeIndex{};
     std::size_t classCount{0};
     bool initialized{false};
+    InitFailureReason initFailure{InitFailureReason::None};
 };
