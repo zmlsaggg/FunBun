@@ -160,8 +160,6 @@ static bool csgoInputFailureReported = false;
 #else
     const auto csgoInputHookInstalled = false;
     (void)csgoInputHookInstalled;
-    if (!viewRenderHookInstalled)
-        SimpleMessageBox{}.showWarning("FunBun - hook startup", "The ViewRender hook failed to install. Visual features may not run.");
 #endif
     tryInitializePanoramaGUI(hookContext);
 }
