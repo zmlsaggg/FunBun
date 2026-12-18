@@ -4,23 +4,26 @@ on: workflow_dispatch
 
 jobs:
   linux:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
 
     steps:
     - uses: actions/checkout@v7
-    - name: Install LLVM 18 dependencies
+    - name: Install LLVM 23
       run: |
+        wget https://apt.llvm.org/llvm.sh
+        chmod +x llvm.sh
+        sudo ./llvm.sh 23
         sudo apt-get update
-        sudo apt-get install -y clang-18 llvm-18-dev libclang-18-dev cmake
+        sudo apt-get install -y llvm-23-dev libmlir-23-dev libclang-23-dev clang-23 cmake
     - name: Build include-what-you-use
       run: |
-        git clone --depth=1 --single-branch --branch clang_18 https://github.com/include-what-you-use/include-what-you-use.git
+        git clone --depth=1 --single-branch --branch clang_23 https://github.com/include-what-you-use/include-what-you-use.git
         cd include-what-you-use
-        cmake -DCMAKE_PREFIX_PATH=/usr/lib/llvm-18 -B build
+        cmake -DCMAKE_PREFIX_PATH=/usr/lib/llvm-23 -B build
         cmake --build build --parallel
     - name: Configure
       env:
-        CXX: clang++-18
-      run: cmake -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_INCLUDE_WHAT_YOU_USE="$PWD/include-what-you-use/build/bin/include-what-you-use;-Xiwyu;--no_fwd_decls;-Xiwyu;--check_also=$PWD/Source/**/*.h" -B build
+        CXX: clang++-23
+      run: cmake -Werror=dev -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_INCLUDE_WHAT_YOU_USE="$PWD/include-what-you-use/build/bin/include-what-you-use;-Xiwyu;--no_fwd_decls;-Xiwyu;--check_also=$PWD/Source/**/*.h" -B build
     - name: Run include-what-you-use
       run: cmake --build build --parallel
